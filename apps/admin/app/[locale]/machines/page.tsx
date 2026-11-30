@@ -201,7 +201,7 @@ export default async function MachinesPage({ searchParams }: Props) {
   };
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-2xl font-bold text-stone-900">{t('heading')}</h1>

@@ -83,13 +83,12 @@ export default async function AdminLocaleLayout({
   if (pathname && !isPublicAuthPath(pathname)) {
     const session = await getVerifiedAdminSession();
     if (!session) {
-      redirect(
-        `/${locale}/login?callbackUrl=${encodeURIComponent(pathname)}`
-      );
+      redirect(`/${locale}/login?callbackUrl=${encodeURIComponent(pathname)}`);
     }
   }
 
   const messages = await getMessages();
+  const t = await getTranslations('Common');
   // Direction is driven by the active locale — never hardcoded.
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
@@ -112,6 +111,15 @@ export default async function AdminLocaleLayout({
             : 'bg-stone-50 font-sans text-stone-900'
         }
       >
+        {/* First focusable element in the document: hidden until keyboard
+            focus, then pinned above the shell. It targets the main landmark
+            every page renders. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-stone-900 focus:shadow-lg focus:outline-2 focus:outline-offset-2 focus:outline-brand-600"
+        >
+          {t('skipToContent')}
+        </a>
         <NextIntlClientProvider messages={messages}>
           <AdminAppShell theme={theme}>{children}</AdminAppShell>
         </NextIntlClientProvider>

@@ -45,7 +45,7 @@ export default async function UserActivityPage({
   if (!session) {
     const t = await getTranslations('Users');
     return (
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Container className="max-w-2xl py-16">
           <Card
             title={t('notAuthorizedTitle')}
@@ -128,7 +128,7 @@ export default async function UserActivityPage({
   );
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
         <Breadcrumbs
           sectionHref="/users"
@@ -183,6 +183,12 @@ export default async function UserActivityPage({
                 };
                 const relative = relativeTime(entry.createdAt, locale);
                 const fullTime = fullDate(entry.createdAt);
+                const entryName = entityLabel(entry.entity);
+                const tableLabel = audit('changesTableLabel', {
+                  entity: sentence?.name
+                    ? `${entryName}: ${sentence.name}`
+                    : entryName,
+                });
 
                 return (
                   <li key={entry.id} data-testid="user-activity-entry">
@@ -252,7 +258,10 @@ export default async function UserActivityPage({
                             </span>
                             {t('activity.changes')}
                           </summary>
-                          <AuditChangeTable changes={details.changes} />
+                          <AuditChangeTable
+                            changes={details.changes}
+                            ariaLabel={tableLabel}
+                          />
                         </details>
                       ) : (
                         <p className="mt-3 text-sm text-stone-500">

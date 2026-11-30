@@ -61,7 +61,7 @@ export default async function EditMachinePage({ params }: Props) {
       : machine.nameEn || machine.nameAr;
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-5xl py-10">
         <Breadcrumbs
           sectionHref="/machines"

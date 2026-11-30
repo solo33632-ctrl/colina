@@ -233,7 +233,7 @@ export default async function LeadsPage({ searchParams }: Props) {
   ];
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className={result.rows.length > 0 ? 'pt-10 pb-28' : 'py-10'}>
         {deletedMessage ? (
           <SaveBanner param="deleted" message={deletedMessage} />
@@ -265,7 +265,7 @@ export default async function LeadsPage({ searchParams }: Props) {
                 ].join(' ')}
               >
                 <span>{tabLabels[type]}</span>
-                <span className={active ? 'text-brand-100' : 'text-stone-400'}>
+                <span className={active ? 'text-brand-100' : 'text-stone-600'}>
                   {result.counts[type]}
                 </span>
               </Link>

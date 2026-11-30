@@ -69,6 +69,8 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           className={inputClasses}
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'login-email-error' : undefined}
           {...register('email')}
         />
       </Field>
@@ -82,6 +84,10 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           className={inputClasses}
+          aria-invalid={errors.password ? true : undefined}
+          aria-describedby={
+            errors.password ? 'login-password-error' : undefined
+          }
           {...register('password')}
         />
       </Field>

@@ -54,7 +54,7 @@ export default async function InsightsPage({ searchParams }: Props) {
   const session = await requirePermission('insights:read');
   if (!session) {
     return (
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Container className="max-w-2xl py-16">
           <Card
             title={t('notAuthorizedTitle')}
@@ -106,7 +106,7 @@ export default async function InsightsPage({ searchParams }: Props) {
   }).format(now);
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">

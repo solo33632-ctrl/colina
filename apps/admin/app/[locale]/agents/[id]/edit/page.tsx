@@ -40,7 +40,7 @@ export default async function EditAgentPage({ params }: Props) {
       : agent.countryEn || agent.countryAr;
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-5xl py-10">
         <Breadcrumbs
           sectionHref="/agents"

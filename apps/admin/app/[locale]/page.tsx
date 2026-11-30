@@ -163,7 +163,7 @@ export default async function AdminHomePage() {
   ];
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
         <h1 className="text-2xl font-bold text-stone-900">{t('title')}</h1>
         <p className="mt-1 text-sm text-stone-600">{t('description')}</p>

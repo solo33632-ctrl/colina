@@ -30,7 +30,7 @@ export default async function SettingsPage({ searchParams }: Props) {
   const session = await requirePermission('settings:write');
   if (!session) {
     return (
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Container className="max-w-2xl py-16">
           <Card
             title={t('notAuthorizedTitle')}
@@ -49,7 +49,7 @@ export default async function SettingsPage({ searchParams }: Props) {
   });
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-5xl py-10">
         <h1 className="text-2xl font-bold text-stone-900">{t('heading')}</h1>
         {saved ? <SaveBanner message={common('saved')} /> : null}

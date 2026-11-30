@@ -55,7 +55,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
   const session = await requirePermission('audit:read');
   if (!session) {
     return (
-      <main>
+      <main id="main-content" tabIndex={-1} className="outline-none">
         <Container className="max-w-2xl py-16">
           <Card
             title={t('notAuthorizedTitle')}
@@ -207,7 +207,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
   );
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
         <h1 className="text-2xl font-bold text-stone-900">{t('heading')}</h1>
         <p className="mt-2 text-sm text-stone-600">{t('intro')}</p>
@@ -357,6 +357,12 @@ export default async function AuditLogPage({ searchParams }: Props) {
                 const fullTime = entry.createdAt.toLocaleString(
                   intlLocale(locale)
                 );
+                const entryName = entityLabel(entry.entity);
+                const tableLabel = t('changesTableLabel', {
+                  entity: sentence?.name
+                    ? `${entryName}: ${sentence.name}`
+                    : entryName,
+                });
 
                 return (
                   <li key={entry.id} data-testid="audit-entry">
@@ -447,7 +453,10 @@ export default async function AuditLogPage({ searchParams }: Props) {
                             {t('noChanges')}
                           </p>
                         ) : (
-                          <AuditChangeTable changes={details.changes} />
+                          <AuditChangeTable
+                            changes={details.changes}
+                            ariaLabel={tableLabel}
+                          />
                         )}
                       </details>
                     </Card>

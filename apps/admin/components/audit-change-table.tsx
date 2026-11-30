@@ -38,8 +38,10 @@ function imageShortText(url: string): string | null {
 
 export async function AuditChangeTable({
   changes,
+  ariaLabel,
 }: {
   changes: AuditChange[];
+  ariaLabel: string;
 }) {
   const t = await getTranslations('AuditLog');
   const locale = await getLocale();
@@ -115,7 +117,10 @@ export async function AuditChangeTable({
     <>
       {/* Desktop table. */}
       <div className="mt-3 hidden md:block">
-        <table className="w-full table-fixed border-collapse text-sm">
+        <table
+          aria-label={ariaLabel}
+          className="w-full table-fixed border-collapse text-sm"
+        >
           <thead>
             <tr className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500">
               <th

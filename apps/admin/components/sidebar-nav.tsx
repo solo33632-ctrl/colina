@@ -27,7 +27,7 @@ export function SidebarNav({
     >
       {groups.map((group) => (
         <div key={group.id} className="mb-6 last:mb-0">
-          <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-stone-400">
+          <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-stone-500">
             {group.label}
           </p>
           <ul className="space-y-1">

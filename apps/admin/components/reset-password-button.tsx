@@ -7,6 +7,7 @@ import { useRouter } from '@/i18n/navigation';
 import { resetEditorPassword } from '@/lib/actions/users';
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@/lib/schemas';
 import { inputClasses } from './form-fields';
+import { trapDialogTab } from './dialog-focus';
 
 /**
  * Per-row password reset. The new password is sent to the Server Action and
@@ -107,6 +108,7 @@ export function ResetPasswordButton({
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
+        onKeyDown={trapDialogTab}
         className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-stone-200 bg-white p-6 text-start text-stone-900 shadow-xl backdrop:bg-overlay/50"
       >
         {open ? (

@@ -9,6 +9,7 @@ import {
   type DeleteAdminUserResult,
 } from '@/lib/actions/users';
 import { inputClasses } from './form-fields';
+import { trapDialogTab } from './dialog-focus';
 import { Icon } from './icons';
 
 type DeleteMode = 'account' | 'account_and_audit';
@@ -140,6 +141,7 @@ export function DeleteUserButton({
         ref={dialogRef}
         aria-labelledby={titleId}
         aria-describedby={result ? undefined : descriptionId}
+        onKeyDown={trapDialogTab}
         className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-stone-200 bg-white p-6 text-start text-stone-900 shadow-xl backdrop:bg-overlay/50"
       >
         {open ? (

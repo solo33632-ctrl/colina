@@ -38,7 +38,7 @@ export default async function ForgotPasswordPage({
   }
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-md py-16">
         <Card title={t('forgot.heading')} description={t('forgot.subheading')}>
           <div className="mt-4">

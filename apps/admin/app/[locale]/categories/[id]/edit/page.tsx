@@ -47,7 +47,7 @@ export default async function EditCategoryPage({ params }: Props) {
       : category.nameEn || category.nameAr;
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-5xl py-10">
         <Breadcrumbs
           sectionHref="/categories"

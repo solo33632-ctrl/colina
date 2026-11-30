@@ -23,7 +23,7 @@ export default async function NewUserPage() {
   ]);
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-3xl py-10">
         <Breadcrumbs
           sectionHref="/users"

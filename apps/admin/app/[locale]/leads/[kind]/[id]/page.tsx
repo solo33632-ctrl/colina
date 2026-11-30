@@ -176,7 +176,7 @@ export default async function LeadDetailPage({ params }: Props) {
   });
 
   return (
-    <main>
+    <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="max-w-4xl py-10">
         <Link
           href="/leads"

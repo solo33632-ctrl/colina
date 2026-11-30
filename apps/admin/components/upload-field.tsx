@@ -145,7 +145,7 @@ export function UploadField({
             <img
               src={value}
               alt={t('currentImage')}
-              className="h-24 w-40 rounded-lg border border-stone-200 bg-stone-50 object-contain"
+              className="h-24 w-40 rounded-lg border border-stone-200 bg-preview object-contain"
             />
           ) : (
             <a

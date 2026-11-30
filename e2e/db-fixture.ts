@@ -762,6 +762,9 @@ export type AuditLogFixture = {
   details?: unknown;
   /** Resolved to `adminUserId`; omitted/unknown means a deleted admin. */
   adminEmail?: string | null;
+  /** Snapshot of an actor whose account no longer exists. */
+  actorEmail?: string | null;
+  actorName?: string | null;
 };
 
 /**
@@ -790,6 +793,8 @@ export function createAuditLogs(rows: AuditLogFixture[]): string[] {
           entity: row.entity,
           createdAt: row.createdAt ? new Date(row.createdAt) : undefined,
           details: row.details === undefined ? null : row.details,
+          actorEmail: row.actorEmail ?? null,
+          actorName: row.actorName ?? null,
           adminUserId: admin ? admin.id : null,
         },
         select: { id: true },

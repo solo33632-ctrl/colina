@@ -27,6 +27,9 @@
     --surface-card: 255 255 255;
     --surface-raised: 255 255 255;
     --surface-subtle: 245 245 247;
+    /* Image previews keep a light plate in both themes: transparent PNGs are
+       drawn for white artwork and would disappear on a dark page. */
+    --surface-preview: 249 249 250;
     --border-default: 229 229 233;
     --border-strong: 211 211 215;
 
@@ -68,12 +71,15 @@
     --status-success-text: 21 128 61;
     --status-warning-bg: 255 251 235;
     --status-warning-border: 252 211 77;
+    --status-warning-border-soft: 253 230 138;
     --status-warning-text: 120 53 15;
+    --status-warning-text-strong: 146 64 14;
     --status-warning-accent: 245 158 11;
     --status-danger-bg: 254 242 242;
     --status-danger-border: 252 165 165;
     --status-danger-text: 185 28 28;
     --status-danger-hover: 153 27 27;
+    --status-danger-ring: 220 38 38;
     --status-info-bg: 239 246 255;
     --status-info-border: 147 197 253;
     --status-info-text: 29 78 216;
@@ -114,6 +120,7 @@
     --surface-card: 25 25 28;
     --surface-raised: 34 34 38;
     --surface-subtle: 31 31 35;
+    --surface-preview: 255 255 255;
     --border-default: 52 52 58;
     --border-strong: 95 95 104;
 
@@ -145,12 +152,15 @@
     --status-success-text: 134 239 172;
     --status-warning-bg: 58 42 14;
     --status-warning-border: 122 90 30;
+    --status-warning-border-soft: 150 110 40;
     --status-warning-text: 253 230 138;
+    --status-warning-text-strong: 253 230 138;
     --status-warning-accent: 253 186 116;
     --status-danger-bg: 58 18 20;
     --status-danger-border: 127 45 45;
     --status-danger-text: 252 165 165;
     --status-danger-hover: 254 202 202;
+    --status-danger-ring: 252 165 165;
     --status-info-bg: 16 32 51;
     --status-info-border: 44 74 110;
     --status-info-text: 147 197 253;
@@ -188,6 +198,7 @@
       --surface-card: 25 25 28;
       --surface-raised: 34 34 38;
       --surface-subtle: 31 31 35;
+      --surface-preview: 255 255 255;
       --border-default: 52 52 58;
       --border-strong: 95 95 104;
 
@@ -219,12 +230,15 @@
       --status-success-text: 134 239 172;
       --status-warning-bg: 58 42 14;
       --status-warning-border: 122 90 30;
+      --status-warning-border-soft: 150 110 40;
       --status-warning-text: 253 230 138;
+      --status-warning-text-strong: 253 230 138;
       --status-warning-accent: 253 186 116;
       --status-danger-bg: 58 18 20;
       --status-danger-border: 127 45 45;
       --status-danger-text: 252 165 165;
       --status-danger-hover: 254 202 202;
+      --status-danger-ring: 252 165 165;
       --status-info-bg: 16 32 51;
       --status-info-border: 44 74 110;
       --status-info-text: 147 197 253;
@@ -276,6 +290,26 @@
     :root:not([data-theme]) input[type='checkbox'],
     :root:not([data-theme]) input[type='radio'] {
       accent-color: rgb(var(--control-accent));
+    }
+  }
+
+  /* Disabled controls are exempt from WCAG contrast, but the light theme's
+     50% opacity leaves a primary button unreadable on the dark surface.
+     Dark mode swaps the translucent paint for the muted palette; light mode
+     keeps its existing disabled look. */
+  :root[data-theme='dark'] button:disabled {
+    opacity: 1;
+    background-color: rgb(var(--surface-subtle));
+    color: rgb(var(--text-muted));
+    border-color: rgb(var(--border-default));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) button:disabled {
+      opacity: 1;
+      background-color: rgb(var(--surface-subtle));
+      color: rgb(var(--text-muted));
+      border-color: rgb(var(--border-default));
     }
   }
 

@@ -1,5 +1,6 @@
+import AxeBuilder from '@axe-core/playwright';
 import { test, expect } from '@playwright/test';
-import type { Browser, BrowserContext } from '@playwright/test';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
 import {
   ADMIN_URL,
   ADMIN_EMAIL,
@@ -7,6 +8,16 @@ import {
   copyFor,
   loginState,
 } from './admin-session';
+import {
+  cleanupFixtures,
+  createAuditLogs,
+  createCategory,
+  createContactLeads,
+  createMachine,
+  deleteAuditLogsByTag,
+  deleteLeadsByTag,
+  runInDbValue,
+} from './db-fixture';
 
 // Stage 40a: the admin's three-mode theme switch and the dark palette behind
 // it. The assertions are deliberately about rendered colour, not class names:
@@ -610,5 +621,450 @@ test.describe('admin dark mode', () => {
       )
     ).toBe('rgb(178, 39, 21)');
     await context.close();
+  });
+});
+
+// Stage DARK: the 40a/40b palette is in place, but the accessibility stages
+// changed several colour tokens and added new states. These scans run the
+// WCAG 2.2 AA colour-contrast rule on every audited admin surface in the
+// explicit dark theme, including the detail forms the earlier tests did not
+// visit. Fixtures are tagged `st-dark` and removed in afterAll.
+const DARK_TAG = 'st-dark';
+const DARK_STAMP = `${DARK_TAG}-${Date.now().toString(36)}`;
+
+// A 1x1 transparent PNG. It is the worst case for a preview: the artwork
+// contributes no pixels, so only the preview's own background and border can
+// keep it visible on a dark page.
+const TRANSPARENT_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
+let machineId = '';
+let contactLeadId = '';
+let adminUserId = '';
+
+function cleanupDarkFixtures() {
+  cleanupFixtures(DARK_TAG);
+  deleteLeadsByTag(DARK_TAG);
+  deleteAuditLogsByTag(DARK_TAG);
+}
+
+function seedDarkFixtures() {
+  cleanupDarkFixtures();
+
+  createCategory({
+    slug: `${DARK_TAG}-category-${DARK_STAMP}`,
+    nameEn: `Dark fixture category ${DARK_STAMP}`,
+    nameAr: `فئة الوضع الداكن ${DARK_STAMP}`,
+    descriptionEn: 'Dark-mode fixture category.',
+    descriptionAr: 'فئة اختبار الوضع الداكن.',
+  });
+  createCategory({
+    slug: `${DARK_TAG}-draft-category-${DARK_STAMP}`,
+    nameEn: `Dark draft category ${DARK_STAMP}`,
+    nameAr: `مسودة فئة داكنة ${DARK_STAMP}`,
+    isPublished: false,
+  });
+  createMachine({
+    slug: `${DARK_TAG}-machine-${DARK_STAMP}`,
+    nameEn: `Dark fixture machine ${DARK_STAMP}`,
+    nameAr: `آلة الوضع الداكن ${DARK_STAMP}`,
+    shortDescriptionEn: 'Dark-mode fixture machine.',
+    shortDescriptionAr: 'آلة اختبار الوضع الداكن.',
+    categorySlug: `${DARK_TAG}-category-${DARK_STAMP}`,
+    imageUrl: TRANSPARENT_PNG,
+  });
+  createMachine({
+    slug: `${DARK_TAG}-draft-machine-${DARK_STAMP}`,
+    nameEn: `Dark draft machine ${DARK_STAMP}`,
+    nameAr: `مسودة آلة داكنة ${DARK_STAMP}`,
+    shortDescriptionEn: 'Dark-mode draft fixture.',
+    shortDescriptionAr: 'مسودة اختبار الوضع الداكن.',
+    categorySlug: `${DARK_TAG}-category-${DARK_STAMP}`,
+    isPublished: false,
+  });
+
+  const leadIds = createContactLeads([
+    {
+      name: `Dark contact lead ${DARK_STAMP}`,
+      email: 'dark-contact@example.com',
+      phone: '+966500000001',
+      message: 'Dark-mode contact fixture.',
+      status: 'NEW',
+    },
+    {
+      name: `Dark progress lead ${DARK_STAMP}`,
+      email: 'dark-progress@example.com',
+      message: 'Dark-mode in-progress fixture.',
+      status: 'IN_PROGRESS',
+    },
+    {
+      name: `Dark resolved lead ${DARK_STAMP}`,
+      email: 'dark-resolved@example.com',
+      message: 'Dark-mode resolved fixture.',
+      status: 'RESOLVED',
+    },
+  ]);
+  contactLeadId = leadIds[0];
+
+  createAuditLogs([
+    {
+      action: 'PARTNER_UPDATE',
+      entity: `Partner:${DARK_STAMP}`,
+      adminEmail: ADMIN_EMAIL,
+      details: {
+        changes: [
+          {
+            field: 'nameEn',
+            labelKey: 'nameEn',
+            type: 'text',
+            from: `Old dark partner ${DARK_STAMP}`,
+            to: `Dark partner ${DARK_STAMP}`,
+          },
+        ],
+        label: {
+          en: `Dark partner ${DARK_STAMP}`,
+          ar: `شريك داكن ${DARK_STAMP}`,
+        },
+        search: `${DARK_TAG} dark partner ${DARK_STAMP}`.toLowerCase(),
+      },
+    },
+    {
+      // No details and no live admin account: this renders the amber
+      // "deleted account" badge, which is the only way that state appears.
+      action: 'AGENT_DELETE',
+      entity: `Agent:${DARK_TAG}-deleted-${DARK_STAMP}`,
+      actorEmail: `deleted-${DARK_STAMP}@example.com`,
+      actorName: `Deleted admin ${DARK_STAMP}`,
+    },
+  ]);
+
+  machineId =
+    runInDbValue<string>(`
+      const row = await prisma.machine.findUniqueOrThrow({
+        where: { slug: ${JSON.stringify(`${DARK_TAG}-machine-${DARK_STAMP}`)} },
+        select: { id: true },
+      });
+      return row.id;
+    `) ?? '';
+  adminUserId =
+    runInDbValue<string>(`
+      const row = await prisma.adminUser.findFirstOrThrow({
+        where: { email: ${JSON.stringify(ADMIN_EMAIL)} },
+        select: { id: true },
+      });
+      return row.id;
+    `) ?? '';
+
+  if (!machineId || !contactLeadId || !adminUserId) {
+    throw new Error('dark-mode fixtures were not created');
+  }
+}
+
+async function expectNoSeriousAxeViolations(page: Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2aa'])
+    .withRules(['color-contrast'])
+    .analyze();
+
+  const blocking = results.violations
+    .filter(
+      (violation) =>
+        violation.impact === 'serious' || violation.impact === 'critical'
+    )
+    .map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      help: violation.help,
+      targets: violation.nodes.map((node) => node.target),
+    }));
+
+  expect(blocking, `${label}: serious or critical axe violations`).toEqual([]);
+}
+
+test.describe('admin dark mode axe', () => {
+  test.skip(!ADMIN_PASSWORD, 'ADMIN_PASSWORD env is required');
+
+  test.beforeAll(() => {
+    if (!ADMIN_PASSWORD) {
+      return;
+    }
+    seedDarkFixtures();
+  });
+
+  test.afterAll(() => {
+    if (!ADMIN_PASSWORD) {
+      return;
+    }
+    cleanupDarkFixtures();
+  });
+
+  const enPages = [
+    ['dashboard', '/en'],
+    ['machines list', '/en/machines'],
+    ['machine edit form', () => `/en/machines/${machineId}/edit`],
+    ['categories', '/en/categories'],
+    ['leads', '/en/leads'],
+    ['lead detail', () => `/en/leads/contact/${contactLeadId}`],
+    ['users', '/en/users'],
+    ['user detail', () => `/en/users/${adminUserId}`],
+    ['settings', '/en/settings'],
+    ['audit log', `/en/audit-log?q=${DARK_TAG}`],
+    ['insights', '/en/insights'],
+    ['partners', '/en/partners'],
+    ['maintenance categories', '/en/maintenance-categories'],
+    ['maintenance showcase', '/en/maintenance-showcase'],
+  ] as const;
+
+  for (const [name, path] of enPages) {
+    test(`en ${name} has no serious or critical axe violations in dark mode`, async ({
+      browser,
+    }) => {
+      const context = await darkContext(browser, { colorScheme: 'light' });
+      const page = await context.newPage();
+      try {
+        await page.goto(
+          `${ADMIN_URL}${typeof path === 'function' ? path() : path}`
+        );
+        await expect(page.getByRole('main')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-theme',
+          'dark'
+        );
+        await page.waitForLoadState('networkidle');
+
+        if (name === 'audit log') {
+          const partnerEntry = page
+            .getByTestId('audit-entry')
+            .filter({ hasText: 'Dark partner' });
+          const details = partnerEntry.getByTestId('audit-details');
+          await expect(details).toHaveCount(1);
+          await details.locator('summary').click();
+          await expect(
+            page.getByRole('table', { name: /Change details for Partner/ })
+          ).toBeVisible();
+
+          const deletedBadge = page.getByText('deleted account', {
+            exact: true,
+          });
+          await expect(deletedBadge).toBeVisible();
+          const badgeStyle = await deletedBadge.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return {
+              color: style.color,
+              background: style.backgroundColor,
+            };
+          });
+          expect(badgeStyle).toEqual({
+            color: 'rgb(253, 230, 138)',
+            background: 'rgb(58, 42, 14)',
+          });
+        }
+
+        await expectNoSeriousAxeViolations(page, `en ${name}`);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  const arPages = [
+    ['dashboard', '/ar'],
+    ['users', '/ar/users'],
+    ['machines', '/ar/machines'],
+  ] as const;
+
+  for (const [name, path] of arPages) {
+    test(`ar ${name} has no serious or critical axe violations in dark mode`, async ({
+      browser,
+    }) => {
+      const context = await darkContext(browser, { colorScheme: 'light' });
+      const page = await context.newPage();
+      try {
+        await page.goto(`${ADMIN_URL}${path}`);
+        await expect(page.getByRole('main')).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute(
+          'data-theme',
+          'dark'
+        );
+        await page.waitForLoadState('networkidle');
+        await expectNoSeriousAxeViolations(page, `ar ${name}`);
+      } finally {
+        await context.close();
+      }
+    });
+  }
+
+  test('en login has no serious or critical axe violations in dark mode', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ colorScheme: 'light' });
+    try {
+      await context.addCookies([
+        { name: 'admin-theme', value: 'dark', url: ADMIN_URL },
+      ]);
+      const page = await context.newPage();
+      await page.goto(`${ADMIN_URL}/en/login`);
+      await expect(
+        page.getByRole('heading', { name: 'Admin login' })
+      ).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.waitForLoadState('networkidle');
+      await expectNoSeriousAxeViolations(page, 'en login');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('native controls and the transparent image preview follow the dark theme', async ({
+    browser,
+  }) => {
+    const context = await darkContext(browser, { colorScheme: 'light' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${ADMIN_URL}/en/machines/${machineId}/edit`);
+      await expect(page.getByRole('main')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).colorScheme
+        )
+      ).toBe('dark');
+      expect(
+        await page.evaluate(
+          () => getComputedStyle(document.documentElement).scrollbarColor
+        )
+      ).toBe('rgb(95, 95, 104) rgb(15, 15, 18)');
+
+      const fileInput = page.locator('main input[type="file"]').first();
+      expect(
+        await fileInput.evaluate(
+          (element) => getComputedStyle(element).colorScheme
+        )
+      ).toBe('dark');
+
+      const preview = page.locator('main img[alt="Current image"]').first();
+      await expect(preview).toBeVisible();
+      const previewStyle = await preview.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          background: style.backgroundColor,
+          border: style.borderTopColor,
+          borderWidth: style.borderTopWidth,
+        };
+      });
+      // The plate stays light so dark artwork in a transparent PNG is not
+      // swallowed by the dark page; the border separates it from the form.
+      expect(previewStyle.background).toBe('rgb(255, 255, 255)');
+      expect(previewStyle.borderWidth).not.toBe('0px');
+      expect(previewStyle.border).not.toBe('rgba(0, 0, 0, 0)');
+
+      await page.goto(`${ADMIN_URL}/en/audit-log`);
+      await expect(page.getByRole('main')).toBeVisible();
+      const dateInput = page.locator('main input[type="date"]').first();
+      await expect(dateInput).toBeVisible();
+      expect(
+        await dateInput.evaluate(
+          (element) => getComputedStyle(element).colorScheme
+        )
+      ).toBe('dark');
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('disabled, placeholder, hover and focus tokens stay readable in dark mode', async ({
+    browser,
+  }) => {
+    const context = await darkContext(browser, { colorScheme: 'light' });
+    const page = await context.newPage();
+    try {
+      await page.goto(`${ADMIN_URL}/en/machines/${machineId}/edit`);
+      await expect(page.getByRole('main')).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      const disabled = page.locator('main button:disabled').first();
+      await expect(disabled).toBeVisible();
+      const disabledStyle = await disabled.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return {
+          opacity: style.opacity,
+          color: style.color,
+          background: style.backgroundColor,
+        };
+      });
+      expect(disabledStyle).toEqual({
+        opacity: '1',
+        color: 'rgb(180, 180, 187)',
+        background: 'rgb(31, 31, 35)',
+      });
+
+      // `focus-visible:` utilities only exist in the stylesheet with that
+      // variant, so the probe has to be focused by a real Tab, not by class.
+      await page.evaluate(() => {
+        const probe = document.createElement('button');
+        probe.id = 'dark-ring-probe';
+        probe.className =
+          'focus-visible:outline-2 focus-visible:outline-red-600';
+        probe.textContent = 'ring probe';
+        document.body.prepend(probe);
+        (document.activeElement as HTMLElement | null)?.blur();
+      });
+      await page.keyboard.press('Tab');
+      const ring = await page.evaluate(() => {
+        const probe = document.getElementById('dark-ring-probe');
+        if (!probe) {
+          return null;
+        }
+        const style = getComputedStyle(probe);
+        return {
+          focused: document.activeElement === probe,
+          color: style.outlineColor,
+          width: style.outlineWidth,
+        };
+      });
+      expect(ring).toEqual({
+        focused: true,
+        color: 'rgb(252, 165, 165)',
+        width: '2px',
+      });
+      await page.evaluate(() => {
+        document.getElementById('dark-ring-probe')?.remove();
+      });
+
+      await page.goto(`${ADMIN_URL}/en/settings`);
+      await expect(page.getByRole('main')).toBeVisible();
+      const placeholderColor = await page.evaluate(() => {
+        const input = Array.from(
+          document.querySelectorAll<HTMLInputElement>('main input')
+        ).find((candidate) => candidate.placeholder.length > 0);
+        return input ? getComputedStyle(input, '::placeholder').color : null;
+      });
+      expect(placeholderColor).toBe('rgb(138, 138, 147)');
+
+      await page.goto(`${ADMIN_URL}/en/machines`);
+      await expect(page.getByRole('main')).toBeVisible();
+      const row = page.locator('main table tbody tr').first();
+      await expect(row).toBeVisible();
+      const before = await row.evaluate(
+        (element) => getComputedStyle(element).backgroundColor
+      );
+      await row.hover();
+      await expect
+        .poll(() =>
+          row.evaluate((element) => getComputedStyle(element).backgroundColor)
+        )
+        .not.toBe(before);
+      const hoverBackground = await row.evaluate(
+        (element) => getComputedStyle(element).backgroundColor
+      );
+      expect(hoverBackground).toBe('rgb(15, 15, 18)');
+      const [hoverSample] = await page.evaluate(collectContrastSamples, {
+        row: 'main table tbody tr:first-child td',
+      });
+      expect(hoverSample.ratio).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      await context.close();
+    }
   });
 });

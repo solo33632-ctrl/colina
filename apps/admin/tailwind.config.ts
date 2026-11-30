@@ -21,6 +21,7 @@ const config: Config = {
         white: 'rgb(var(--surface-card) / <alpha-value>)',
         plate: 'rgb(var(--plate) / <alpha-value>)',
         'plate-ink': 'rgb(var(--plate-ink) / <alpha-value>)',
+        preview: 'rgb(var(--surface-preview) / <alpha-value>)',
         overlay: 'rgb(var(--overlay) / <alpha-value>)',
         stone: {
           50: 'rgb(var(--surface-page) / <alpha-value>)',
@@ -51,13 +52,16 @@ const config: Config = {
         red: {
           50: 'rgb(var(--status-danger-bg) / <alpha-value>)',
           300: 'rgb(var(--status-danger-border) / <alpha-value>)',
+          600: 'rgb(var(--status-danger-ring) / <alpha-value>)',
           700: 'rgb(var(--status-danger-text) / <alpha-value>)',
           800: 'rgb(var(--status-danger-hover) / <alpha-value>)',
         },
         amber: {
           50: 'rgb(var(--status-warning-bg) / <alpha-value>)',
+          200: 'rgb(var(--status-warning-border-soft) / <alpha-value>)',
           300: 'rgb(var(--status-warning-border) / <alpha-value>)',
           500: 'rgb(var(--status-warning-accent) / <alpha-value>)',
+          800: 'rgb(var(--status-warning-text-strong) / <alpha-value>)',
           900: 'rgb(var(--status-warning-text) / <alpha-value>)',
         },
         green: {

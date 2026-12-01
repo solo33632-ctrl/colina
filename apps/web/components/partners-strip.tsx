@@ -2,6 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import type { Partner } from '@colina/db';
 import { Container } from '@colina/ui';
 import { PartnerCard } from './partner-card';
+import { PartnersMarquee } from './partners-marquee';
 import { Reveal } from './reveal';
 
 type PartnersStripProps = {
@@ -71,6 +72,7 @@ export async function PartnersStrip({
   headingLevel = 'h2',
 }: PartnersStripProps) {
   const t = await getTranslations(namespace);
+  const marqueeT = await getTranslations('PartnersMarquee');
   const marquee = partners.length >= MARQUEE_MIN_PARTNERS;
   const Heading = headingLevel;
 
@@ -104,7 +106,11 @@ export async function PartnersStrip({
           // it to the other edge and the pass would run off the wrong side.
           // The heading and subtitle stay outside this element and keep the
           // page's normal direction, so all the text still reads correctly.
-          <div className="colina-partners-marquee mt-12" dir="ltr">
+          // The wrapper also owns the explicit pause control (WCAG 2.2.2).
+          <PartnersMarquee
+            pauseLabel={marqueeT('pause')}
+            playLabel={marqueeT('play')}
+          >
             <ul
               className={`colina-partners-track ${loopSpeedClass(partners.length)}`}
             >
@@ -129,7 +135,7 @@ export async function PartnersStrip({
                 </li>
               ))}
             </ul>
-          </div>
+          </PartnersMarquee>
         ) : (
           <ul className="mt-12 flex flex-wrap items-start justify-center gap-6">
             {partners.map((partner) => (

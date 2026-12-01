@@ -35,6 +35,7 @@ export function MaintenanceRequestForm() {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -48,6 +49,24 @@ export function MaintenanceRequestForm() {
       [HONEYPOT_FIELD]: '',
     },
   });
+
+  // Document order, so a failed submit lands on the first field the visitor
+  // would reach when reading the form rather than an arbitrary error key.
+  const FIELD_ORDER = [
+    'name',
+    'company',
+    'phone',
+    'email',
+    'machineModel',
+    'message',
+  ] as const;
+
+  function onInvalid(formErrors: typeof errors) {
+    const firstInvalid = FIELD_ORDER.find((field) => formErrors[field]);
+    if (firstInvalid) {
+      setFocus(firstInvalid);
+    }
+  }
 
   async function onSubmit(values: FormValues) {
     setStatus('idle');
@@ -70,7 +89,7 @@ export function MaintenanceRequestForm() {
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
       noValidate
       className="mx-auto mt-8 grid max-w-xl gap-5 text-start"
     >
@@ -83,6 +102,9 @@ export function MaintenanceRequestForm() {
           id="maint-name"
           type="text"
           autoComplete="name"
+          required
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={errors.name ? 'maint-name-error' : undefined}
           className={inputClasses}
           {...register('name')}
         />
@@ -96,6 +118,8 @@ export function MaintenanceRequestForm() {
           id="maint-company"
           type="text"
           autoComplete="organization"
+          aria-invalid={errors.company ? true : undefined}
+          aria-describedby={errors.company ? 'maint-company-error' : undefined}
           className={inputClasses}
           {...register('company')}
         />
@@ -109,6 +133,9 @@ export function MaintenanceRequestForm() {
           id="maint-phone"
           type="tel"
           autoComplete="tel"
+          required
+          aria-invalid={errors.phone ? true : undefined}
+          aria-describedby={errors.phone ? 'maint-phone-error' : undefined}
           className={inputClasses}
           {...register('phone')}
         />
@@ -122,6 +149,8 @@ export function MaintenanceRequestForm() {
           id="maint-email"
           type="email"
           autoComplete="email"
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'maint-email-error' : undefined}
           className={inputClasses}
           {...register('email')}
         />
@@ -134,6 +163,10 @@ export function MaintenanceRequestForm() {
         <input
           id="maint-machine-model"
           type="text"
+          aria-invalid={errors.machineModel ? true : undefined}
+          aria-describedby={
+            errors.machineModel ? 'maint-machine-model-error' : undefined
+          }
           className={inputClasses}
           {...register('machineModel')}
         />
@@ -146,6 +179,9 @@ export function MaintenanceRequestForm() {
         <textarea
           id="maint-message"
           rows={4}
+          required
+          aria-invalid={errors.message ? true : undefined}
+          aria-describedby={errors.message ? 'maint-message-error' : undefined}
           className={inputClasses}
           {...register('message')}
         />

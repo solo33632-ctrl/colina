@@ -35,6 +35,7 @@ export function ContactForm() {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -46,6 +47,17 @@ export function ContactForm() {
       [HONEYPOT_FIELD]: '',
     },
   });
+
+  // Document order, so a failed submit lands on the first field the visitor
+  // would reach when reading the form rather than an arbitrary error key.
+  const FIELD_ORDER = ['name', 'email', 'phone', 'message'] as const;
+
+  function onInvalid(formErrors: typeof errors) {
+    const firstInvalid = FIELD_ORDER.find((field) => formErrors[field]);
+    if (firstInvalid) {
+      setFocus(firstInvalid);
+    }
+  }
 
   async function onSubmit(values: FormValues) {
     setStatus('idle');
@@ -68,7 +80,7 @@ export function ContactForm() {
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(onSubmit, onInvalid)}
       noValidate
       className="mx-auto mt-8 grid max-w-xl gap-5 text-start"
     >
@@ -81,6 +93,9 @@ export function ContactForm() {
           id="contact-name"
           type="text"
           autoComplete="name"
+          required
+          aria-invalid={errors.name ? true : undefined}
+          aria-describedby={errors.name ? 'contact-name-error' : undefined}
           className={inputClasses}
           {...register('name')}
         />
@@ -94,6 +109,9 @@ export function ContactForm() {
           id="contact-email"
           type="email"
           autoComplete="email"
+          required
+          aria-invalid={errors.email ? true : undefined}
+          aria-describedby={errors.email ? 'contact-email-error' : undefined}
           className={inputClasses}
           {...register('email')}
         />
@@ -107,6 +125,9 @@ export function ContactForm() {
           id="contact-phone"
           type="tel"
           autoComplete="tel"
+          required
+          aria-invalid={errors.phone ? true : undefined}
+          aria-describedby={errors.phone ? 'contact-phone-error' : undefined}
           className={inputClasses}
           {...register('phone')}
         />
@@ -119,6 +140,11 @@ export function ContactForm() {
         <textarea
           id="contact-message"
           rows={4}
+          required
+          aria-invalid={errors.message ? true : undefined}
+          aria-describedby={
+            errors.message ? 'contact-message-error' : undefined
+          }
           className={inputClasses}
           {...register('message')}
         />

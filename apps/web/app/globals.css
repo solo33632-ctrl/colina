@@ -261,6 +261,13 @@
   animation-play-state: paused;
 }
 
+/* Explicit pause/play control (WCAG 2.2.2). The client wrapper sets
+   `data-paused="true"` after the button is pressed; hover and keyboard focus
+   pause the same track through the rule above. */
+[data-paused='true'] .colina-partners-track {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   /* No scrolling at all: the same logos, laid out as a static centred grid.
      Same treatment as the brand intro above, and for the same reason — the

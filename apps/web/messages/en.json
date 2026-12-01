@@ -126,6 +126,10 @@
     "subheading": "Companies that trust Colina.",
     "empty": "No partners yet."
   },
+  "PartnersMarquee": {
+    "pause": "Pause partner logos",
+    "play": "Play partner logos"
+  },
   "Contact": {
     "nameLabel": "Name",
     "emailLabel": "Email",

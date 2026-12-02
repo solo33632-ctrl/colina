@@ -30,7 +30,8 @@ export type SidebarLabelKey =
   | 'auditLog'
   | 'insights'
   | 'users'
-  | 'settings';
+  | 'settings'
+  | 'errors';
 
 export type SidebarItem = {
   href: string;
@@ -161,6 +162,11 @@ export function sidebarGroups(options: {
                 href: '/insights',
                 label: t('insights'),
                 icon: 'insights' as const,
+              },
+              {
+                href: '/errors',
+                label: t('errors'),
+                icon: 'errors' as const,
               },
               {
                 href: '/audit-log',

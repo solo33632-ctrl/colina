@@ -19,6 +19,7 @@
     "leads": "Leads",
     "insights": "Insights",
     "auditLog": "Audit log",
+    "errors": "Errors",
     "settings": "Site settings",
     "users": "Users",
     "groupOverview": "Overview",
@@ -112,6 +113,7 @@
     "news": "News",
     "agents": "Agents",
     "newLeads": "New leads",
+    "unresolvedErrors": "Unresolved errors (24h)",
     "latestLeadsHeading": "Latest leads",
     "latestLeadsEmpty": "No leads yet.",
     "justNow": "Just now",
@@ -796,7 +798,8 @@
       "contactMessage": "Contact message",
       "maintenanceRequest": "Maintenance request",
       "adminUser": "Admin account",
-      "cloudinary": "Upload"
+      "cloudinary": "Upload",
+      "errorLog": "Error log"
     },
     "actions": {
       "machineCreate": "Created machine {name}",
@@ -831,7 +834,11 @@
       "userCreate": "Created editor account {name}",
       "userPasswordReset": "Reset password for {name}",
       "userDelete": "Deleted admin account {name}",
-      "uploadCreate": "Uploaded {name}"
+      "uploadCreate": "Uploaded {name}",
+      "errorResolve": "Marked an error resolved",
+      "errorReopen": "Reopened an error",
+      "errorDelete": "Deleted an error log entry",
+      "errorClearResolved": "Cleared resolved errors"
     },
     "detailsSummary": "Details",
     "changesSummary": "Changes ({count})",
@@ -911,6 +918,60 @@
     "modes": {
       "account": "Account only",
       "accountAndAudit": "Account + activity"
+    }
+  },
+  "Errors": {
+    "heading": "Server errors",
+    "intro": "Unhandled server errors captured by both apps. Repeats are grouped; no visitor data is stored.",
+    "empty": "No errors have been captured yet.",
+    "noResults": "No errors match the current filters.",
+    "justNow": "Just now",
+    "filters": {
+      "status": "Status",
+      "unresolved": "Unresolved",
+      "all": "All",
+      "source": "Source",
+      "allSources": "All sources",
+      "apply": "Filter",
+      "clear": "Clear filters"
+    },
+    "sources": {
+      "web": "Web",
+      "admin": "Admin"
+    },
+    "status": {
+      "unresolved": "Unresolved",
+      "resolved": "Resolved"
+    },
+    "table": {
+      "label": "Captured server errors",
+      "source": "Source",
+      "route": "Route",
+      "message": "Message",
+      "count": "Count",
+      "lastSeen": "Last seen",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "resolve": "Mark resolved",
+      "resolveAria": "Mark the error at {route} resolved",
+      "reopen": "Reopen",
+      "reopenAria": "Reopen the error at {route}",
+      "delete": "Delete",
+      "deleteAria": "Delete the error at {route}",
+      "clearResolved": "Clear resolved ({count})",
+      "clearResolvedConfirm": "Clear resolved"
+    },
+    "confirm": {
+      "resolveTitle": "Mark this error resolved?",
+      "resolveMessage": "It stays in the log, marked resolved.",
+      "reopenTitle": "Reopen this error?",
+      "reopenMessage": "It returns to the unresolved list.",
+      "deleteTitle": "Delete this error?",
+      "deleteMessage": "This removes the entry permanently.",
+      "clearTitle": "Clear all resolved errors?",
+      "clearMessage": "This permanently deletes {count} resolved entries."
     }
   },
   "Settings": {

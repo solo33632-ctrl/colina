@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Container } from '@colina/ui';
 import { routing } from '@/i18n/routing';
 import { requirePermission } from '@/lib/permissions';
+import { hoursAgo } from '@/lib/format';
 import type { IconName } from '@/components/icons';
 import {
   LatestLeadsPanel,
@@ -56,6 +57,7 @@ export default async function AdminHomePage() {
     agentCount,
     newContactCount,
     newRequestCount,
+    unresolvedErrorCount,
     recentContacts,
     recentRequests,
     recentActivity,
@@ -68,6 +70,15 @@ export default async function AdminHomePage() {
     prisma.agent.count(),
     prisma.contactMessage.count({ where: { status: 'NEW' } }),
     prisma.maintenanceRequest.count({ where: { status: 'NEW' } }),
+    // Stage 4f: the small dashboard card. "Seen in the last 24 hours" is
+    // based on lastSeenAt, so an old resolved-then-reopened error does not
+    // inflate today's number.
+    prisma.errorLog.count({
+      where: {
+        resolved: false,
+        lastSeenAt: { gte: hoursAgo(24) },
+      },
+    }),
     // Merging the newest rows of both lead tables is the leads inbox's
     // approach. Taking `RECENT_LIMIT` per table first is still exact: a row
     // that is not among the newest of its own table cannot be among the newest
@@ -160,6 +171,12 @@ export default async function AdminHomePage() {
     },
     { href: '/news', label: t('news'), count: newsCount, icon: 'news' },
     { href: '/agents', label: t('agents'), count: agentCount, icon: 'agents' },
+    {
+      href: '/errors',
+      label: t('unresolvedErrors'),
+      count: unresolvedErrorCount,
+      icon: 'errors',
+    },
   ];
 
   return (

@@ -32,6 +32,9 @@ export const CAPABILITIES = [
   'maintenance-showcase:write',
   'insights:read',
   'audit:read',
+  // Stage 4f: the server-error log. SUPER_ADMIN only; editors never see the
+  // page, the sidebar entry or the dashboard card.
+  'errors:manage',
   // Stage 4b: admin accounts management and per-user activity. SUPER_ADMIN
   // only; the editor list stays deliberately short.
   'users:manage',

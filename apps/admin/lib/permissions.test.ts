@@ -148,6 +148,11 @@ describe('server endpoint permission guard', () => {
       reason:
         'Public password-reset completion: single-use token, same-origin checked and rate-limited; must work without a session.',
     },
+    {
+      path: 'app/api/health/route.ts',
+      reason:
+        'Stage 4f uptime probe: unauthenticated by design, returns only ok/error and never touches visitor data; the proxy matcher excludes every /api path.',
+    },
   ];
 
   const ADMIN_ROOT = join(import.meta.dirname, '..');

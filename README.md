@@ -160,6 +160,69 @@ fails its same-origin check.
 (Note: no CI config exists yet — wiring these scripts into CI belongs to
 a future phase at the earliest.)
 
+## Monitoring
+
+Both apps expose an unauthenticated liveness endpoint:
+
+```text
+https://<site-domain>/api/health        # apps/web
+https://<admin-domain>/api/health       # apps/admin
+```
+
+It runs `SELECT 1` through Prisma with a 3-second timeout and answers
+`200 {"status":"ok"}` or `503 {"status":"error"}`. The body never contains a
+version, host, environment, stack or database error. Responses are
+`Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow`, and the
+routes are outside page-view tracking and the security-event rate limiter.
+
+Point a free uptime monitor at both URLs — UptimeRobot, Better Stack or any
+equivalent — with a **5-minute** interval and an **email alert** to the
+person on call. A `503` means the app is up but the database is unreachable,
+so it should page exactly like a connection failure. Locally the same paths
+are `http://localhost:3000/api/health` and
+`http://localhost:3001/api/health`.
+
+### Lead notification email
+
+New contact messages and maintenance requests already send a best-effort
+notification through SMTP. It runs **after** the lead row is saved; if SMTP
+is unconfigured or sending fails, the failure is logged and the visitor's
+submission still succeeds. The message includes the lead's name, email,
+phone and message so the sales inbox can reply directly.
+
+Configure these server-only variables (never prefix them with
+`NEXT_PUBLIC_`):
+
+```text
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=user@example.com
+SMTP_PASSWORD=change-me
+CONTACT_NOTIFY_TO=sales@example.com
+```
+
+If `SMTP_HOST` or `CONTACT_NOTIFY_TO` is missing, the notification is
+silently skipped. Port `465` uses implicit TLS; any other port uses STARTTLS
+when the server offers it.
+
+### Server errors
+
+Unhandled server errors from both apps are captured by Next's
+`instrumentation.ts` `onRequestError` hook into the shared `ErrorLog` table —
+no Sentry or other monitoring SDK is involved. Only the path, a redacted and
+truncated message, the first eight stack lines, a fingerprint and timestamps
+are stored; headers, cookies, bodies, query strings, IPs and user input are
+never written. Repeats increment `count` instead of adding rows, and
+resolved rows older than 30 days or unresolved rows unseen for 90 days are
+pruned opportunistically.
+
+SUPER_ADMINs read them in the admin panel under **Errors**
+(`/en/errors` or `/ar/errors`): filter unresolved/all and by source, then
+mark resolved, reopen, delete one, or clear every resolved entry. Each action
+is recorded in the audit log. The dashboard also shows a small **Unresolved
+errors (24h)** card that links to the page. Editors do not see the page, the
+sidebar entry or the card.
+
 ## Structure
 
 ```

@@ -20,6 +20,11 @@ const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
+/** Start of the trailing window, e.g. `hoursAgo(24)` for "the last day". */
+export function hoursAgo(hours: number): Date {
+  return new Date(Date.now() - hours * HOUR_MS);
+}
+
 // Ordered largest first, so the first unit the difference fills is the one an
 // operator would say out loud ("2 hours ago", not "120 minutes ago").
 const RELATIVE_UNITS = [

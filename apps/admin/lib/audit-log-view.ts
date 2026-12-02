@@ -37,6 +37,7 @@ export const AUDIT_ENTITY_TYPES = [
   'MaintenanceRequest',
   'AdminUser',
   'Cloudinary',
+  'ErrorLog',
 ] as const;
 
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
@@ -57,6 +58,7 @@ export const AUDIT_ENTITY_MESSAGE_KEYS: Readonly<Record<string, string>> = {
   MaintenanceRequest: 'maintenanceRequest',
   AdminUser: 'adminUser',
   Cloudinary: 'cloudinary',
+  ErrorLog: 'errorLog',
 };
 
 /** Every action code the admin currently writes. */
@@ -94,6 +96,10 @@ export const AUDIT_ACTIONS = [
   'USER_PASSWORD_RESET',
   'USER_DELETE',
   'UPLOAD_CREATE',
+  'ERROR_RESOLVE',
+  'ERROR_REOPEN',
+  'ERROR_DELETE',
+  'ERROR_CLEAR_RESOLVED',
 ] as const;
 
 /**
@@ -135,6 +141,10 @@ export const AUDIT_ACTION_SENTENCES: Readonly<Record<string, string>> = {
   USER_PASSWORD_RESET: 'userPasswordReset',
   USER_DELETE: 'userDelete',
   UPLOAD_CREATE: 'uploadCreate',
+  ERROR_RESOLVE: 'errorResolve',
+  ERROR_REOPEN: 'errorReopen',
+  ERROR_DELETE: 'errorDelete',
+  ERROR_CLEAR_RESOLVED: 'errorClearResolved',
 };
 
 /**
@@ -147,6 +157,10 @@ export const AUDIT_NAMELESS_ACTIONS: ReadonlySet<string> = new Set([
   'SETTINGS_UPDATE',
   'LEAD_STATUS_UPDATE',
   'DELETE',
+  'ERROR_RESOLVE',
+  'ERROR_REOPEN',
+  'ERROR_DELETE',
+  'ERROR_CLEAR_RESOLVED',
 ]);
 
 export type AuditViewDetails = {

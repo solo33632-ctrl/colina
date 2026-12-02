@@ -101,6 +101,10 @@ describe('audit page display metadata', () => {
   it('renders settings and lead sentences without a name', () => {
     expect([...AUDIT_NAMELESS_ACTIONS].sort()).toEqual([
       'DELETE',
+      'ERROR_CLEAR_RESOLVED',
+      'ERROR_DELETE',
+      'ERROR_REOPEN',
+      'ERROR_RESOLVE',
       'LEAD_STATUS_UPDATE',
       'SETTINGS_UPDATE',
     ]);

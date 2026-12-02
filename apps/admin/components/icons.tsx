@@ -20,6 +20,7 @@ export type IconName =
   | 'leads'
   | 'auditLog'
   | 'insights'
+  | 'errors'
   | 'users'
   | 'menu'
   | 'close'
@@ -128,6 +129,13 @@ const GLYPHS: Record<IconName, ReactNode> = {
     <>
       <path d="M4 20.5h16" />
       <path d="M6.5 20.5v-5M11 20.5v-9M15.5 20.5v-13" />
+    </>
+  ),
+  // Warning triangle: the server-error log.
+  errors: (
+    <>
+      <path d="M12 3.5 21 20H3L12 3.5Z" />
+      <path d="M12 9v5M12 17.2v.1" />
     </>
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,

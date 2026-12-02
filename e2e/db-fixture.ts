@@ -1050,6 +1050,140 @@ export function restoreSecurityEvents(rows: SecurityEventRowSnapshot[]) {
 }
 
 /**
+ * Stage 4f: ErrorLog rows for the monitoring spec. The tag is in the id, route
+ * and message, so cleanup removes the row and the audit entries its actions
+ * wrote (`ErrorLog:<id>` contains the same tag).
+ */
+export const MONITORING_FIXTURE_TAG = 'st-4f';
+
+export type ErrorLogFixture = {
+  source: 'web' | 'admin';
+  route: string;
+  message: string;
+  digest?: string | null;
+  stackTop?: string;
+  count?: number;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  resolved?: boolean;
+};
+
+export function createErrorLogs(
+  rows: ErrorLogFixture[],
+  tag = MONITORING_FIXTURE_TAG
+): string[] {
+  for (const row of rows) {
+    if (!row.route.includes(tag) && !row.message.includes(tag)) {
+      throw new Error(
+        `createErrorLogs: a row for ${row.route} does not carry the "${tag}" tag`
+      );
+    }
+  }
+
+  const ids = runInDbValue<string[]>(`
+    const rows = ${JSON.stringify(rows)};
+    const ids = [];
+    for (const row of rows) {
+      const created = await prisma.errorLog.create({
+        data: {
+          id: ${JSON.stringify(tag)} + '-' + crypto.randomUUID(),
+          source: row.source,
+          route: row.route,
+          message: row.message,
+          digest: row.digest ?? null,
+          stackTop: row.stackTop ?? '',
+          fingerprint: crypto.randomUUID(),
+          ...(row.count === undefined ? {} : { count: row.count }),
+          ...(row.firstSeenAt === undefined
+            ? {}
+            : { firstSeenAt: new Date(row.firstSeenAt) }),
+          ...(row.lastSeenAt === undefined
+            ? {}
+            : { lastSeenAt: new Date(row.lastSeenAt) }),
+          ...(row.resolved === undefined ? {} : { resolved: row.resolved }),
+        },
+        select: { id: true },
+      });
+      ids.push(created.id);
+    }
+    return ids;
+  `);
+  if (!ids) {
+    throw new Error('createErrorLogs: no ids returned');
+  }
+  return ids;
+}
+
+/** Removes the ErrorLog rows a spec created, matched by the same tag. */
+export function deleteErrorLogsByTag(tag = MONITORING_FIXTURE_TAG) {
+  try {
+    runInDb(`
+      await prisma.errorLog.deleteMany({
+        where: {
+          OR: [
+            { id: { contains: ${JSON.stringify(tag)} } },
+            { route: { contains: ${JSON.stringify(tag)} } },
+            { message: { contains: ${JSON.stringify(tag)} } },
+          ],
+        },
+      });
+      // The actions write audit rows whose entity is \`ErrorLog:<id>\`, so the
+      // fixture id carries the tag into the audit log too.
+      await prisma.auditLog.deleteMany({
+        where: { entity: { contains: ${JSON.stringify(tag)} } },
+      });
+    `);
+  } catch {
+    // Intentionally ignored: cleanup must never mask a test result.
+  }
+}
+
+/** The audit actions the Errors page wrote for one fixture row, oldest first. */
+export function errorAuditActions(id: string): string[] {
+  return (
+    runInDbValue<string[]>(`
+      const rows = await prisma.auditLog.findMany({
+        where: { entity: 'ErrorLog:' + ${JSON.stringify(id)} },
+        orderBy: { createdAt: 'asc' },
+        select: { action: true },
+      });
+      return rows.map((row) => row.action);
+    `) ?? []
+  );
+}
+
+/** Counts audit rows for one action; the clear-resolved action is global. */
+export function auditActionCount(action: string): number {
+  return (
+    runInDbValue<number>(`
+      return prisma.auditLog.count({
+        where: { action: ${JSON.stringify(action)} },
+      });
+    `) ?? 0
+  );
+}
+
+/**
+ * The dashboard card's exact denominator: unresolved rows whose lastSeenAt is
+ * inside the last 24 hours. Read after seeding so the assertion is independent
+ * of rows left by earlier specs.
+ */
+export function unresolvedErrorCount(): number {
+  return (
+    runInDbValue<number>(`
+      return prisma.errorLog.count({
+        where: {
+          resolved: false,
+          lastSeenAt: {
+            gte: new Date(Date.now() - 24 * 60 * 60 * 1000),
+          },
+        },
+      });
+    `) ?? 0
+  );
+}
+
+/**
  * Removes every fixture these specs made. Safe to call twice and safe to call
  * when nothing was created — deleting a prefix that matches no rows is a
  * no-op, so cleanup never needs to know how far the run got.

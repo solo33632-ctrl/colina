@@ -451,3 +451,39 @@ model SiteSettings {
   workingHoursAr    String?
   mapsUrl           String?
 }
+
+// Stage 4f: server-error capture without a monitoring SDK. Rows are written
+// by each app's `instrumentation.ts` `onRequestError` hook, through the same
+// shared Prisma client every other write uses.
+//
+// One row per distinct error, not per occurrence: `fingerprint` is the unique
+// hash of source+route+message, and a repeat increments `count` and moves
+// `lastSeenAt` instead of adding a row. Nothing here can identify a visitor:
+// no headers, cookies, bodies, query strings, emails, IPs or user input are
+// stored, and the writer redacts email/token-shaped text before it arrives.
+model ErrorLog {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  // "web" or "admin" — the app that captured the error.
+  source      String
+  // Path only; the writer strips the query string and fragment.
+  route       String
+  // Redacted and truncated to 500 characters by the writer.
+  message     String
+  // Next's error digest, when it has one. Null for plain thrown errors.
+  digest      String?
+  // First 8 stack lines, redacted and truncated to 2000 characters.
+  stackTop    String
+  fingerprint String   @unique
+  count       Int      @default(1)
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  resolved    Boolean  @default(false)
+
+  // The admin list's two queries: unresolved errors newest first, and the
+  // dashboard's unresolved-in-the-last-24-hours count.
+  @@index([resolved, lastSeenAt])
+  @@index([source])
+  @@index([lastSeenAt])
+}

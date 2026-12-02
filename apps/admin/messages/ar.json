@@ -19,6 +19,7 @@
     "leads": "الطلبات",
     "insights": "رؤى",
     "auditLog": "سجل التدقيق",
+    "errors": "الأخطاء",
     "settings": "إعدادات الموقع",
     "users": "المستخدمون",
     "groupOverview": "نظرة عامة",
@@ -112,6 +113,7 @@
     "news": "الأخبار",
     "agents": "الوكلاء",
     "newLeads": "طلبات جديدة",
+    "unresolvedErrors": "أخطاء غير محلولة (٢٤ ساعة)",
     "latestLeadsHeading": "أحدث الطلبات",
     "latestLeadsEmpty": "لا توجد طلبات بعد.",
     "justNow": "الآن",
@@ -796,7 +798,8 @@
       "contactMessage": "رسالة تواصل",
       "maintenanceRequest": "طلب صيانة",
       "adminUser": "حساب إداري",
-      "cloudinary": "ملف مرفوع"
+      "cloudinary": "ملف مرفوع",
+      "errorLog": "سجل الأخطاء"
     },
     "actions": {
       "machineCreate": "أُنشئت آلة {name}",
@@ -831,7 +834,11 @@
       "userCreate": "أنشأ حساب محرر {name}",
       "userPasswordReset": "أعاد تعيين كلمة مرور {name}",
       "userDelete": "حذف حساب إداري {name}",
-      "uploadCreate": "رفع {name}"
+      "uploadCreate": "رفع {name}",
+      "errorResolve": "وُضعت علامة محلول على خطأ",
+      "errorReopen": "أُعيد فتح خطأ",
+      "errorDelete": "حُذف سجل خطأ",
+      "errorClearResolved": "مُسحت الأخطاء المحلولة"
     },
     "detailsSummary": "التفاصيل",
     "changesSummary": "التغييرات ({count})",
@@ -911,6 +918,60 @@
     "modes": {
       "account": "الحساب فقط",
       "accountAndAudit": "الحساب والسجلات"
+    }
+  },
+  "Errors": {
+    "heading": "أخطاء الخادم",
+    "intro": "أخطاء الخادم غير المعالجة التي التقطها التطبيقان. تُجمَّع التكرارات ولا تُخزَّن أي بيانات للزوار.",
+    "empty": "لم تُلتقط أي أخطاء بعد.",
+    "noResults": "لا توجد أخطاء تطابق التصفية الحالية.",
+    "justNow": "الآن",
+    "filters": {
+      "status": "الحالة",
+      "unresolved": "غير محلولة",
+      "all": "الكل",
+      "source": "المصدر",
+      "allSources": "كل المصادر",
+      "apply": "تصفية",
+      "clear": "مسح التصفية"
+    },
+    "sources": {
+      "web": "الموقع",
+      "admin": "لوحة التحكم"
+    },
+    "status": {
+      "unresolved": "غير محلول",
+      "resolved": "محلول"
+    },
+    "table": {
+      "label": "أخطاء الخادم الملتقطة",
+      "source": "المصدر",
+      "route": "المسار",
+      "message": "الرسالة",
+      "count": "العدد",
+      "lastSeen": "آخر ظهور",
+      "status": "الحالة",
+      "actions": "الإجراءات"
+    },
+    "actions": {
+      "resolve": "وضع علامة محلول",
+      "resolveAria": "وضع علامة محلول على الخطأ في {route}",
+      "reopen": "إعادة الفتح",
+      "reopenAria": "إعادة فتح الخطأ في {route}",
+      "delete": "حذف",
+      "deleteAria": "حذف الخطأ في {route}",
+      "clearResolved": "مسح المحلولة ({count})",
+      "clearResolvedConfirm": "مسح المحلولة"
+    },
+    "confirm": {
+      "resolveTitle": "وضع علامة محلول على هذا الخطأ؟",
+      "resolveMessage": "يبقى في السجل مع علامة محلول.",
+      "reopenTitle": "إعادة فتح هذا الخطأ؟",
+      "reopenMessage": "يعود إلى قائمة الأخطاء غير المحلولة.",
+      "deleteTitle": "حذف هذا الخطأ؟",
+      "deleteMessage": "سيُحذف السجل نهائياً.",
+      "clearTitle": "مسح كل الأخطاء المحلولة؟",
+      "clearMessage": "سيُحذف {count} سجلاً محلولاً نهائياً."
     }
   },
   "Settings": {

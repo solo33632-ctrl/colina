@@ -3,8 +3,8 @@ import type { LeadStatus } from '@/lib/lead-status';
 import type { LeadKind } from '@/lib/leads-query';
 
 // Small status/type pills shared by the leads table, the phone cards and the
-// detail page. Only the existing brand/stone scales are used, so the future
-// dark-mode pass can restyle one palette rather than every surface.
+// detail page. Only the existing brand/stone scales are used, so the pills
+// stay consistent with the rest of the panel.
 
 type Tone = 'brand' | 'brandSoft' | 'stone';
 

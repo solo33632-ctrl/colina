@@ -1,14 +1,12 @@
 import type { Config } from 'tailwindcss';
 
 // The admin palette is semantic: every colour below resolves through a CSS
-// variable defined in `app/globals.css`, so switching `data-theme` (or the OS
-// preference in system mode) flips the whole panel from one place. Light-mode
-// values are the exact hex values the panel shipped with, which is why the
-// generated utilities still read `bg-white`, `text-stone-700`, `brand-…`.
+// variable defined in `app/globals.css`. The values are the exact light hex
+// values the panel shipped with, which is why the generated utilities still
+// read `bg-white`, `text-stone-700`, `brand-…`.
 //
-// `plate` is the one deliberate exception: white artwork backgrounds and text
-// on filled controls must stay white in both themes. `overlay` is the modal
-// scrim. `chart` is the Insights-only palette, contrast-checked per theme.
+// `overlay` is the modal scrim. `chart` is the Insights-only palette,
+// contrast-checked separately from the UI palette.
 const config: Config = {
   content: [
     './app/**/*.{js,ts,jsx,tsx,mdx}',
@@ -19,9 +17,6 @@ const config: Config = {
     extend: {
       colors: {
         white: 'rgb(var(--surface-card) / <alpha-value>)',
-        plate: 'rgb(var(--plate) / <alpha-value>)',
-        'plate-ink': 'rgb(var(--plate-ink) / <alpha-value>)',
-        preview: 'rgb(var(--surface-preview) / <alpha-value>)',
         overlay: 'rgb(var(--overlay) / <alpha-value>)',
         stone: {
           50: 'rgb(var(--surface-page) / <alpha-value>)',

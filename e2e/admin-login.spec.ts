@@ -123,12 +123,18 @@ test.describe('admin login', () => {
     const context = await browser.newContext({ storageState: state });
     const page = await context.newPage();
     await page.goto(`${ADMIN_URL}/en/machines`);
-    // The theme toggle now precedes the language switcher in the header, so
-    // target the switcher by its accessible name instead of the first button.
-    await page
-      .locator('header')
-      .getByRole('button', { name: 'العربية' })
-      .click();
+    // The visible "Language:" prefix is gone; the button keeps an accessible
+    // name that names both the control and the target language.
+    const switcher = page.locator('header').getByRole('button', {
+      name: 'Language: العربية',
+      exact: true,
+    });
+    await expect(switcher).toBeVisible();
+    await expect(switcher).toHaveAttribute('aria-label', 'Language: العربية');
+    await expect(
+      page.locator('header').getByText('Language:', { exact: true })
+    ).toHaveCount(0);
+    await switcher.click();
     await page.waitForURL(/\/ar\/machines$/, { timeout: 15_000 });
     // Same section, other language.
     expect(new URL(page.url()).pathname).toBe('/ar/machines');

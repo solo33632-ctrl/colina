@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 
 // Stage 4e: the two small state pills the machines/categories lists share.
 //
-// Both use the semantic palette (brand/amber/stone) so the dark theme flips
-// them with the rest of the panel. `PublishStatusBadge` is a warning colour
-// for a draft and the brand tint for published; `EditorOriginBadge` is neutral
-// so it does not compete with the status.
+// Both use the semantic palette (brand/amber/stone) so they stay consistent
+// with the rest of the panel. `PublishStatusBadge` is a warning colour for a
+// draft and the brand tint for published; `EditorOriginBadge` is neutral so it
+// does not compete with the status.
 export function PublishStatusBadge({
   published,
   children,

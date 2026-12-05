@@ -20,17 +20,13 @@ export function AdminLanguageSwitcher() {
   const otherLocale = locale === 'ar' ? 'en' : 'ar';
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="hidden text-sm text-stone-500 md:inline">
-        {t('label')}:
-      </span>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => router.replace(pathname, { locale: otherLocale })}
-      >
-        {otherLocale === 'ar' ? t('arabic') : t('english')}
-      </Button>
-    </div>
+    <Button
+      variant="secondary"
+      size="sm"
+      aria-label={`${t('label')}: ${otherLocale === 'ar' ? t('arabic') : t('english')}`}
+      onClick={() => router.replace(pathname, { locale: otherLocale })}
+    >
+      {otherLocale === 'ar' ? t('arabic') : t('english')}
+    </Button>
   );
 }

@@ -119,13 +119,22 @@
     "login": {
       "title": "Admin login",
       "description": "Colina internal admin login.",
-      "heading": "Admin login",
+      "heading": "Log in",
       "email": "Email",
       "password": "Password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
       "submit": "Log in",
-      "invalid": "Invalid email or password.",
-      "forgotPrompt": "Forgot your password?",
-      "resetLink": "Reset it"
+      "invalid": "Invalid email or password."
+    },
+    "brandPanel": {
+      "title": "Colina admin panel",
+      "capabilities": {
+        "machines": "Machines",
+        "categories": "Categories",
+        "requests": "Customer requests",
+        "maintenance": "Maintenance services"
+      }
     },
     "logout": "Log out",
     "forgot": {

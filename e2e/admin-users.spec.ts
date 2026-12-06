@@ -346,11 +346,15 @@ test.describe.serial('admin accounts, activity and deletion', () => {
     await loginPage.goto(`${ADMIN_URL}/en/login`);
     await waitForHydration(loginPage);
     await loginPage.getByLabel('Email').fill(UI_EDITOR.email);
-    await loginPage.getByLabel('Password').fill(UI_EDITOR.password);
+    await loginPage
+      .getByLabel('Password', { exact: true })
+      .fill(UI_EDITOR.password);
     await loginPage.getByRole('button', { name: 'Log in' }).click();
     await expect(loginPage.getByText(en.invalid)).toBeVisible();
 
-    await loginPage.getByLabel('Password').fill(UI_EDITOR.newPassword);
+    await loginPage
+      .getByLabel('Password', { exact: true })
+      .fill(UI_EDITOR.newPassword);
     await loginPage.getByRole('button', { name: 'Log in' }).click();
     await expect(loginPage).toHaveURL(`${ADMIN_URL}/en/machines`);
     await loginContext.close();

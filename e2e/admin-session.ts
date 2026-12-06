@@ -113,16 +113,25 @@ export async function loginState(
   const context = await browser.newContext();
   const page = await context.newPage();
   try {
-    await page.goto(`${ADMIN_URL}/${locale.id}/login`);
+    // The three public auth screens are English-only (Stage 5b2), so the
+    // form is always filled in English. The resulting session cookie is not
+    // locale-scoped; after sign-in we move to the locale whose UI the caller
+    // wants to test.
+    const formCopy = copyFor('en');
+    await page.goto(`${ADMIN_URL}/en/login`);
     await waitForHydration(page);
-    await page.getByLabel(locale.email).fill(email);
-    await page.getByLabel(locale.password).fill(password);
-    await page.getByRole('button', { name: locale.submit }).click();
+    await page.getByLabel(formCopy.email).fill(email);
+    await page.getByLabel(formCopy.password, { exact: true }).fill(password);
+    await page.getByRole('button', { name: formCopy.submit }).click();
     // A super admin lands on the dashboard; Stage 4a redirects an editor to
     // the machines list. Accept either final URL, but never the login page.
-    await page.waitForURL(new RegExp(`/${locale.id}(?:/machines)?$`), {
-      timeout: 20_000,
-    });
+    await page.waitForURL(/\/en(?:\/machines)?$/, { timeout: 20_000 });
+    if (locale.id !== 'en') {
+      await page.goto(`${ADMIN_URL}/${locale.id}`);
+      await page.waitForURL(new RegExp(`/${locale.id}(?:/machines)?$`), {
+        timeout: 20_000,
+      });
+    }
     const state = await context.storageState();
     sessions.set(key, state);
     mkdirSync(SESSION_DIR, { recursive: true });

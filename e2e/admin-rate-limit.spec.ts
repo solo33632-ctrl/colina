@@ -34,7 +34,9 @@ test.describe('durable login rate limit', () => {
 
       for (let attempt = 1; attempt <= LOGIN_MAX_ATTEMPTS + 1; attempt++) {
         await page.getByLabel(en.email).fill('rate-limit-e2e@example.com');
-        await page.getByLabel(en.password).fill('wrong-password-for-2c');
+        await page
+          .getByLabel(en.password, { exact: true })
+          .fill('wrong-password-for-2c');
 
         const response = page.waitForResponse(
           (res) =>

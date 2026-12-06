@@ -5,7 +5,6 @@ import { getVerifiedAdminSession } from '@/lib/admin-action';
 import { sidebarGroups } from '@/lib/sidebar';
 import { AdminFooter } from './footer';
 import { AdminSidebar } from './sidebar';
-import { AuthHeader } from './auth-header';
 import { AdminTopBar } from './top-bar';
 
 // The admin app shell: a docked sidebar on large screens (the drawer takes
@@ -16,16 +15,10 @@ export async function AdminAppShell({ children }: { children: ReactNode }) {
 
   // No session means login / forgot-password / reset-password: proxy.ts
   // redirects every other route to the login page, and those three redirect
-  // an existing session back to the dashboard. So this branch is exactly the
-  // public auth screens, which stay centered and free of admin chrome.
+  // an existing session back to the dashboard. Those screens render their own
+  // full-page AuthShell, so no admin header or footer sits around the card.
   if (!session?.user) {
-    return (
-      <>
-        <AuthHeader />
-        {children}
-        <AdminFooter />
-      </>
-    );
+    return children;
   }
 
   const t = await getTranslations('Nav');

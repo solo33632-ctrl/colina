@@ -30,7 +30,9 @@ export type IconName =
   | 'chevron'
   | 'moveUp'
   | 'moveDown'
-  | 'plus';
+  | 'plus'
+  | 'eye'
+  | 'eyeOff';
 
 const GLYPHS: Record<IconName, ReactNode> = {
   // Four tiles.
@@ -49,11 +51,13 @@ const GLYPHS: Record<IconName, ReactNode> = {
       <path d="M3 11h18" />
     </>
   ),
-  // Gear: a ring with radial teeth.
+  // Factory: a sawtooth roofline, a taller block and a few windows. The
+  // previous gear-with-spokes glyph read as a sun at the sizes this is used.
   machines: (
     <>
-      <circle cx="12" cy="12" r="3.25" />
-      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8" />
+      <path d="M3 20.5h18" />
+      <path d="M4.5 20.5V10l5 2.8V10l5 2.8V5.5h5v15" />
+      <path d="M7 16.5h2M12 16.5h2M16.5 9.5h2M16.5 13h2" />
     </>
   ),
   // A frame split down the middle with a handle on the divider: the
@@ -171,6 +175,20 @@ const GLYPHS: Record<IconName, ReactNode> = {
     <>
       <path d="M12 5v14" />
       <path d="M5 12h14" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12Z" />
+      <circle cx="12" cy="12" r="2.75" />
+    </>
+  ),
+  eyeOff: (
+    <>
+      <path d="m3 3 18 18" />
+      <path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.1 3.8" />
+      <path d="M6.2 6.9A17.5 17.5 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.7" />
+      <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
     </>
   ),
 };

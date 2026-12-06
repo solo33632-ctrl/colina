@@ -56,6 +56,10 @@ export async function generateMetadata({
     // Internal tool: never indexed, never followed (agent.md). Set on the
     // locale layout so it covers every page below it.
     robots: { index: false, follow: false },
+    // The admin is already bilingual. Chrome's page translator rewrites
+    // <html lang> and adds classes before React hydrates, which shows up as a
+    // hydration mismatch. `notranslate` tells it to leave the document alone.
+    other: { google: 'notranslate' },
   };
 }
 
@@ -86,8 +90,8 @@ export default async function AdminLocaleLayout({
     }
   }
 
-  const messages = await getMessages();
-  const t = await getTranslations('Common');
+  const messages = await getMessages({ locale });
+  const t = await getTranslations({ locale, namespace: 'Common' });
   // Direction is driven by the active locale — never hardcoded.
   const direction = locale === 'ar' ? 'rtl' : 'ltr';
 
@@ -95,6 +99,7 @@ export default async function AdminLocaleLayout({
     <html
       lang={locale}
       dir={direction}
+      translate="no"
       className={`${arabic.variable} ${latin.variable}`}
     >
       <body
@@ -113,7 +118,7 @@ export default async function AdminLocaleLayout({
         >
           {t('skipToContent')}
         </a>
-        <NextIntlClientProvider messages={messages}>
+        <NextIntlClientProvider locale={locale} messages={messages}>
           <AdminAppShell>{children}</AdminAppShell>
         </NextIntlClientProvider>
       </body>

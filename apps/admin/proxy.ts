@@ -111,6 +111,24 @@ export default async function proxy(request: NextRequest) {
   // The app-level route with the locale prefix stripped.
   const route = routeWithoutLocale(pathname);
 
+  // Stage 5b2: the three public auth screens are English-only. Arabic URLs
+  // redirect to the matching English route, keeping the query string so a
+  // reset token survives. The destination path is built only from the known
+  // PUBLIC_AUTH_ROUTES set, never from the request, so this cannot become an
+  // open redirect; and /en/... never matches the condition, so it cannot
+  // loop.
+  if (locale !== 'en' && PUBLIC_AUTH_ROUTES.has(route)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/en${route}`;
+    const response = NextResponse.redirect(url);
+    // next-intl normally keeps this cookie in step with the URL, but this
+    // branch returns before its middleware runs. Without the explicit cookie,
+    // a later unprefixed navigation can resolve back to Arabic from a stale
+    // cookie even though the auth screens are English-only.
+    response.cookies.set('NEXT_LOCALE', 'en', { path: '/' });
+    return withProductionCsp(response, nonce);
+  }
+
   // Downstream server components have no pathname API. The layout needs it
   // to tell the public auth screens from the authenticated ones (and to
   // build the callbackUrl), so carry it on the request headers. next-intl

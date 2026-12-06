@@ -3,89 +3,98 @@ import {
   ADMIN_URL,
   ADMIN_PASSWORD,
   ADMIN_EMAIL,
-  LOCALES,
   copyFor,
   loginState,
 } from './admin-session';
 import { waitForHydration } from './admin-form';
 
+const en = copyFor('en');
+
 test.describe('admin login', () => {
-  test("an unauthenticated page request redirects to that locale's login", async ({
+  test('an unauthenticated page request redirects to the English login', async ({
     page,
   }) => {
-    // proxy.ts composes locale prefixing with the session gate. This is the
-    // assertion that the redirect target follows the locale, including the
-    // callbackUrl that returns the visitor to where they were headed.
-    for (const locale of LOCALES) {
-      await page.goto(`${ADMIN_URL}/${locale.id}/categories`);
+    // proxy.ts composes locale prefixing with the session gate. The session
+    // gate first follows the requested locale; the auth-page redirect then
+    // lands on /en while the callbackUrl keeps the original destination.
+    for (const locale of ['en', 'ar'] as const) {
+      await page.goto(`${ADMIN_URL}/${locale}/categories`);
       await expect(page).toHaveURL(
-        `${ADMIN_URL}/${locale.id}/login?callbackUrl=%2F${locale.id}%2Fcategories`
+        `${ADMIN_URL}/en/login?callbackUrl=${encodeURIComponent(`/${locale}/categories`)}`
       );
       await expect(
-        page.getByRole('button', { name: locale.submit })
+        page.getByRole('button', { name: en.submit, exact: true })
       ).toBeVisible();
     }
   });
 
-  for (const locale of LOCALES) {
-    test.describe(`/${locale.id}`, () => {
-      test('invalid credentials stay on /login with a generic error', async ({
-        page,
-      }) => {
-        await page.goto(`${ADMIN_URL}/${locale.id}/login`);
-        await waitForHydration(page);
-        await page.getByLabel(locale.email).fill('admin@example.com');
-        await page
-          .getByLabel(locale.password)
-          .fill('definitely-wrong-password');
-        await page.getByRole('button', { name: locale.submit }).click();
-        await expect(page.getByText(locale.invalid)).toBeVisible();
-        await expect(page).toHaveURL(new RegExp(`/${locale.id}/login$`));
-      });
+  test('invalid credentials stay on /en/login with a generic error', async ({
+    page,
+  }) => {
+    await page.goto(`${ADMIN_URL}/en/login`);
+    await waitForHydration(page);
+    await page.getByLabel(en.email, { exact: true }).fill('admin@example.com');
+    await page
+      .getByLabel(en.password, { exact: true })
+      .fill('definitely-wrong-password');
+    await page.getByRole('button', { name: en.submit, exact: true }).click();
+    await expect(page.getByText(en.invalid, { exact: true })).toBeVisible();
+    await expect(page).toHaveURL(new RegExp('/en/login$'));
+  });
 
-      test("valid credentials reach this locale's dashboard", async ({
-        browser,
-      }) => {
-        test.skip(!ADMIN_PASSWORD, 'ADMIN_PASSWORD env is required');
-        // Sign in once through the form and hand back the session, so the
-        // login rate limit (10 per 15 min per IP) is not spent per test.
-        // `fresh` keeps this test exercising the real form even though the
-        // run-wide session cache already holds a session for this account.
-        const state = await loginState(
-          browser,
-          locale,
-          ADMIN_EMAIL,
-          ADMIN_PASSWORD,
-          { fresh: true }
-        );
-        const context = await browser.newContext({ storageState: state });
-        const page = await context.newPage();
-        await page.goto(`${ADMIN_URL}/${locale.id}`);
-        await expect(
-          page.getByRole('heading', { name: locale.brand })
-        ).toBeVisible();
-        await expect(page).toHaveURL(`${ADMIN_URL}/${locale.id}`);
-        await context.close();
-      });
-
-      test('the document direction and robots meta follow the locale', async ({
-        page,
-      }) => {
-        await page.goto(`${ADMIN_URL}/${locale.id}/login`);
-        const html = page.locator('html');
-        await expect(html).toHaveAttribute(
-          'dir',
-          locale.id === 'ar' ? 'rtl' : 'ltr'
-        );
-        await expect(html).toHaveAttribute('lang', locale.id);
-        // agent.md: the admin must never be crawlable.
-        await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-          'content',
-          /noindex/
-        );
-      });
+  test('valid credentials reach the English dashboard', async ({ browser }) => {
+    test.skip(!ADMIN_PASSWORD, 'ADMIN_PASSWORD env is required');
+    // Sign in once through the form and hand back the session, so the login
+    // rate limit (10 per 15 min per IP) is not spent per test. `fresh` keeps
+    // this test exercising the real form even though the run-wide session
+    // cache already holds a session for this account.
+    const state = await loginState(browser, en, ADMIN_EMAIL, ADMIN_PASSWORD, {
+      fresh: true,
     });
-  }
+    const context = await browser.newContext({ storageState: state });
+    const page = await context.newPage();
+    await page.goto(`${ADMIN_URL}/en`);
+    await expect(page.getByRole('heading', { name: en.brand })).toBeVisible();
+    await expect(page).toHaveURL(`${ADMIN_URL}/en`);
+    await context.close();
+  });
+
+  test('Arabic auth URLs redirect to English and keep the query string', async ({
+    page,
+  }) => {
+    for (const target of [
+      {
+        from: '/ar/login?callbackUrl=%2Far%2Fmachines',
+        to: '/en/login?callbackUrl=%2Far%2Fmachines',
+      },
+      {
+        from: '/ar/forgot-password?source=admin-login',
+        to: '/en/forgot-password?source=admin-login',
+      },
+      {
+        from: '/ar/reset-password?token=admin-login-token',
+        to: '/en/reset-password?token=admin-login-token',
+      },
+    ] as const) {
+      await page.goto(`${ADMIN_URL}${target.from}`);
+      await expect(page).toHaveURL(`${ADMIN_URL}${target.to}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    }
+  });
+
+  test('the document direction and robots meta are set on the English login', async ({
+    page,
+  }) => {
+    await page.goto(`${ADMIN_URL}/en/login`);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('dir', 'ltr');
+    await expect(html).toHaveAttribute('lang', 'en');
+    // agent.md: the admin must never be crawlable.
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      'content',
+      /noindex/
+    );
+  });
 
   test('the NextAuth API is reachable without a locale prefix or a session', async ({
     request,
@@ -102,23 +111,18 @@ test.describe('admin login', () => {
     }
   });
 
-  test('an unprefixed request is negotiated into a locale', async ({
-    page,
-  }) => {
-    // next-intl's priority is prefix -> cookie -> accept-language ->
-    // defaultLocale, so this lands on whichever locale the browser asks for
-    // rather than always the default. Either outcome is correct; what matters
-    // is that the request is never served unprefixed.
+  test('an unprefixed request ends on the English login', async ({ page }) => {
+    // next-intl negotiates a locale prefix first (cookie, accept-language,
+    // then the Arabic default); the auth-page redirect then lands on /en.
     await page.goto(`${ADMIN_URL}/login`);
-    await expect(page).toHaveURL(new RegExp(`/(ar|en)/login$`));
-    await expect(page.locator('html')).toHaveAttribute('lang', /^(ar|en)$/);
+    await expect(page).toHaveURL(`${ADMIN_URL}/en/login`);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
   test('the language switcher keeps the visitor on the same section', async ({
     browser,
   }) => {
     test.skip(!ADMIN_PASSWORD, 'ADMIN_PASSWORD env is required');
-    const en = copyFor('en');
     const state = await loginState(browser, en, ADMIN_EMAIL, ADMIN_PASSWORD);
     const context = await browser.newContext({ storageState: state });
     const page = await context.newPage();

@@ -45,7 +45,7 @@ export function SaveBanner({
     <div
       role="status"
       aria-live="polite"
-      className="mt-6 flex items-start justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3"
+      className="mt-6 flex items-start justify-between gap-3 rounded-2xl border border-brand-200/80 bg-brand-50/90 px-4 py-3 shadow-soft"
     >
       <p className="flex items-center gap-2 text-sm font-medium text-brand-900">
         <Icon name="check" className="h-5 w-5 shrink-0 text-brand-700" />

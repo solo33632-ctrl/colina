@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { usePathname, useRouter } from '@/i18n/navigation';
 
 // Toggles between `ar` and `en` while staying on the current page:

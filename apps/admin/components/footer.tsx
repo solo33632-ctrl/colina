@@ -5,7 +5,7 @@ export async function AdminFooter() {
   const t = await getTranslations('Footer');
 
   return (
-    <footer className="border-t border-stone-200 bg-white">
+    <footer className="border-t border-stone-200/70">
       <Container className="py-6">
         <p className="text-center text-sm text-stone-500">
           {t('internalUse', { year: new Date().getFullYear() })}

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Field, inputClasses } from './form-fields';
 import { forgotPasswordInputSchema } from '@/lib/schemas';
 

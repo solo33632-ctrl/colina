@@ -366,7 +366,11 @@ test.describe('editor role: ownership, permissions and navigation', () => {
     ]) {
       expect(navText, hidden).not.toContain(hidden);
     }
-    await expect(page.getByText('Editor', { exact: true })).toBeVisible();
+    await expect(
+      page
+        .locator('[data-testid="sidebar-user-card"]:visible')
+        .getByText('Editor', { exact: true })
+    ).toBeVisible();
 
     // Content sections redirect to the editor's only landing page.
     for (const path of [

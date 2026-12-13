@@ -32,7 +32,9 @@ export type IconName =
   | 'moveDown'
   | 'plus'
   | 'eye'
-  | 'eyeOff';
+  | 'eyeOff'
+  | 'clock'
+  | 'chart';
 
 const GLYPHS: Record<IconName, ReactNode> = {
   // Four tiles.
@@ -189,6 +191,20 @@ const GLYPHS: Record<IconName, ReactNode> = {
       <path d="M10.6 6.2A9.9 9.9 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.1 3.8" />
       <path d="M6.2 6.9A17.5 17.5 0 0 0 2.5 12s3.5 6 9.5 6c1.2 0 2.3-.2 3.3-.7" />
       <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    </>
+  ),
+  // Clock face, used beside the "last updated" time.
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7v5.2l3.2 1.8" />
+    </>
+  ),
+  // Axis with a rising line for chart empty states.
+  chart: (
+    <>
+      <path d="M4 4v15.5h16" />
+      <path d="m7 15 3.5-4 3 2.5L19 7.5" />
     </>
   ),
 };

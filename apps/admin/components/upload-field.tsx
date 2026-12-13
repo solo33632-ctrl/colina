@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 import { useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { inputClasses } from './form-fields';
 import {
   ACCEPT_BY_KIND,

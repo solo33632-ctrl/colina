@@ -106,6 +106,20 @@ const config: Config = {
           'sans-serif',
         ],
       },
+      borderRadius: {
+        // Stage 6a shell: 24px cards, 16px nested boxes.
+        card: '1.5rem',
+        panel: '1rem',
+      },
+      boxShadow: {
+        // Soft layered shadows: a tight contact shadow plus a wide, very
+        // light ambient one. They replace the old single `shadow-sm`.
+        soft: '0 1px 2px 0 rgb(41 37 36 / 0.04), 0 10px 24px -16px rgb(41 37 36 / 0.16)',
+        card: '0 1px 2px 0 rgb(41 37 36 / 0.04), 0 18px 40px -24px rgb(41 37 36 / 0.18)',
+        'card-hover':
+          '0 2px 4px 0 rgb(41 37 36 / 0.05), 0 24px 48px -24px rgb(41 37 36 / 0.22)',
+        dialog: '0 24px 80px -24px rgb(41 37 36 / 0.35)',
+      },
     },
   },
   plugins: [],

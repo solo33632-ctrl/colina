@@ -46,12 +46,22 @@ export async function AdminAppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:self-start lg:flex-col lg:overflow-hidden lg:border-e lg:border-stone-200 lg:bg-white">
-        <AdminSidebar groups={groups} />
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:shrink-0 lg:self-start lg:flex-col lg:overflow-hidden lg:border-e lg:border-stone-200/80 lg:bg-white">
+        <AdminSidebar
+          groups={groups}
+          name={session.user.name}
+          email={session.user.email ?? ''}
+          roleLabel={
+            session.user.role === 'SUPER_ADMIN'
+              ? t('roleSuperAdmin')
+              : t('roleEditor')
+          }
+        />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <AdminTopBar
           groups={groups}
+          name={session.user.name}
           email={session.user.email ?? ''}
           roleLabel={
             session.user.role === 'SUPER_ADMIN'

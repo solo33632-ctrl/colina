@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from '@/lib/zod';
 import { useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Field, inputClasses } from './form-fields';
 import { Link } from '@/i18n/navigation';
 import {

@@ -16,12 +16,12 @@
     color-scheme: light;
 
     /* Surfaces and lines */
-    --surface-page: 249 249 250;
+    --surface-page: 250 248 244;
     --surface-card: 255 255 255;
     --surface-raised: 255 255 255;
-    --surface-subtle: 245 245 247;
-    --border-default: 229 229 233;
-    --border-strong: 211 211 215;
+    --surface-subtle: 246 242 236;
+    --border-default: 231 225 217;
+    --border-strong: 213 205 196;
 
     /* Text, from headings down to hints */
     --text-heading: 25 25 28;
@@ -91,8 +91,8 @@
 
     --selection-bg: 254 221 196;
     --selection-text: 76 15 10;
-    --scrollbar-thumb: 211 211 215;
-    --scrollbar-track: 249 249 250;
+    --scrollbar-thumb: 213 205 196;
+    --scrollbar-track: 250 248 244;
   }
 
   html {
@@ -119,5 +119,33 @@
     background-color: rgb(var(--scrollbar-thumb));
     border: 3px solid rgb(var(--scrollbar-track));
     border-radius: 9999px;
+  }
+
+  /* The sidebar's scroll area gets a thin, arrow-less scrollbar: 6px with no
+     stepper buttons, on the soft stone thumb/track already used by the shell. */
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--scrollbar-thumb)) transparent;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--scrollbar-thumb));
+    border: 0;
+    border-radius: 9999px;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
   }
 }

@@ -1,4 +1,4 @@
-import { Card } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { relativeTime } from '@/lib/format';

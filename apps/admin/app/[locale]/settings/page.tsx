@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getTranslations } from 'next-intl/server';
-import { Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { SaveBanner } from '@/components/save-banner';
 import { SettingsForm } from '@/components/settings-form';
 import { requirePermission } from '@/lib/permissions';

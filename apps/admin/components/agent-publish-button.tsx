@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import { setAgentPublished } from '@/lib/actions/agents';
 

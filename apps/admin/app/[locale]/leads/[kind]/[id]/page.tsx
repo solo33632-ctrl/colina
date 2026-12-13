@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import {
   LeadBadge,

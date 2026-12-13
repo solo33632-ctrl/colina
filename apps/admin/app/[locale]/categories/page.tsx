@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Link, getPathname } from '@/i18n/navigation';
 import { AdminTable, type AdminTableColumn } from '@/components/admin-table';
+import { selectClasses } from '@/components/form-fields';
 import { AdminThumb } from '@/components/admin-thumb';
 import { DeleteCategoryButton } from '@/components/delete-category-button';
 import { ListEmptyState } from '@/components/list-empty-state';
@@ -157,7 +159,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
           <div>
             <label
               htmlFor="category-status-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {common('filterByStatus')}
             </label>
@@ -165,7 +167,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
               id="category-status-filter"
               name="status"
               defaultValue={awaitingReview ? AWAITING_REVIEW : ''}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+              className={selectClasses}
             >
               <option value="">{common('all')}</option>
               <option value={AWAITING_REVIEW}>

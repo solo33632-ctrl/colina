@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { AdminTable, type AdminTableColumn } from '@/components/admin-table';
 import {
@@ -18,7 +19,7 @@ import { ListEmptyState } from '@/components/list-empty-state';
 import { ListFilters } from '@/components/list-filters';
 import { ListPagination } from '@/components/list-pagination';
 import { SaveBanner } from '@/components/save-banner';
-import { inputClasses } from '@/components/form-fields';
+import { inputClasses, selectClasses } from '@/components/form-fields';
 import { intlLocale, relativeTime } from '@/lib/format';
 import { LEAD_STATUSES, type LeadStatus } from '@/lib/lead-status';
 import { queryLeads } from '@/lib/leads';
@@ -125,7 +126,7 @@ export default async function LeadsPage({ searchParams }: Props) {
         </a>
       ) : null}
       {!row.phone && !row.email ? (
-        <span className="text-sm text-stone-400">{common('none')}</span>
+        <span className="text-sm text-stone-500">{common('none')}</span>
       ) : null}
     </div>
   );
@@ -287,7 +288,7 @@ export default async function LeadsPage({ searchParams }: Props) {
           <div>
             <label
               htmlFor="lead-status-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {common('filterByStatus')}
             </label>
@@ -295,7 +296,7 @@ export default async function LeadsPage({ searchParams }: Props) {
               id="lead-status-filter"
               name="status"
               defaultValue={filters.status ?? ''}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+              className={selectClasses}
             >
               <option value="">{common('all')}</option>
               {LEAD_STATUSES.map((status) => (
@@ -308,7 +309,7 @@ export default async function LeadsPage({ searchParams }: Props) {
           <div className="w-[10.5rem]">
             <label
               htmlFor="lead-from-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('from')}
             </label>
@@ -323,7 +324,7 @@ export default async function LeadsPage({ searchParams }: Props) {
           <div className="w-[10.5rem]">
             <label
               htmlFor="lead-to-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('to')}
             </label>

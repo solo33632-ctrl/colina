@@ -9,6 +9,7 @@
 
 import { prisma, utcDayKey } from '@colina/db';
 import type { DailyViews, DayRange } from '@colina/db';
+import { isLikelyId } from './insights-chart';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -69,14 +70,14 @@ export function trafficWindows(
  * Percentage change against the previous window, rounded to a whole percent.
  * `null` means "cannot be computed" (nothing to compare against), not "no
  * change": zero previous views must render as "No previous data", never as a
- * fake -100% or 0%.
+ * fake -100%. Two zero windows are a real zero change, not missing data.
  */
 export function percentChange(
   current: number,
   previous: number
 ): number | null {
   if (previous === 0) {
-    return null;
+    return current === 0 ? 0 : null;
   }
   return Math.round(((current - previous) / previous) * 100);
 }
@@ -117,7 +118,7 @@ export function trafficChange(
   previous: number
 ): TrafficChange {
   if (previous === 0) {
-    return { kind: 'empty' };
+    return current === 0 ? { kind: 'same' } : { kind: 'empty' };
   }
 
   const difference = current - previous;
@@ -213,19 +214,23 @@ export type PageLabel = {
     | 'home'
     | 'machines'
     | 'machine'
+    | 'machinePage'
     | 'categories'
     | 'category'
+    | 'categoryPage'
     | 'maintenance'
     | 'maintenanceCategory'
+    | 'maintenanceCategoryPage'
     | 'maintenanceRequest'
+    | 'maintenanceRequestPage'
     | 'agents'
     | 'contact'
     | 'privacy'
     | 'partners'
     | 'services'
     | 'about'
-    | 'other';
-  /** Slug/id for the message's `{name}` placeholder. */
+    | 'unknown';
+  /** Slug for the message's `{name}` placeholder, never a raw id. */
   name?: string;
 };
 
@@ -233,6 +238,11 @@ export type PageLabel = {
  * Maps a stored route to a stable, translatable label. The raw path is still
  * rendered next to it; this is a reading aid, not a replacement for the
  * address the operator may need to match against a browser or the sitemap.
+ *
+ * A detail segment that looks like a cuid or long random id is dropped: the
+ * label falls back to a generic type ("Machine page"), while the path chip
+ * keeps the exact address. Names are filled in later from the batched
+ * read-only lookup in `insights-page-names.ts`.
  */
 export function pageLabel(path: string): PageLabel {
   const segments = pathSegments(path);
@@ -243,37 +253,47 @@ export function pageLabel(path: string): PageLabel {
 
   switch (segments[0]) {
     case 'machines':
-      return segments.length === 1
-        ? { key: 'machines' }
+      if (segments.length === 1) {
+        return { key: 'machines' };
+      }
+      return isLikelyId(segments[1])
+        ? { key: 'machinePage' }
         : { key: 'machine', name: segments[1] };
     case 'categories':
-      return segments.length === 1
-        ? { key: 'categories' }
+      if (segments.length === 1) {
+        return { key: 'categories' };
+      }
+      return isLikelyId(segments[1])
+        ? { key: 'categoryPage' }
         : { key: 'category', name: segments[1] };
     case 'maintenance':
       if (segments.length === 1) {
         return { key: 'maintenance' };
       }
-      return segments.length === 2
-        ? { key: 'maintenanceCategory', name: segments[1] }
-        : {
-            key: 'maintenanceRequest',
-            name: `${segments[1]}/${segments[2]}`,
-          };
+      if (segments.length === 2) {
+        return isLikelyId(segments[1])
+          ? { key: 'maintenanceCategoryPage' }
+          : { key: 'maintenanceCategory', name: segments[1] };
+      }
+      // `/maintenance/<category-slug>/<request-id>`: the id is never a
+      // title. The category slug is resolved to its localized name.
+      return isLikelyId(segments[1])
+        ? { key: 'maintenanceRequestPage' }
+        : { key: 'maintenanceRequest', name: segments[1] };
     case 'agents':
-      return segments.length === 1 ? { key: 'agents' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'agents' } : { key: 'unknown' };
     case 'contact':
-      return segments.length === 1 ? { key: 'contact' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'contact' } : { key: 'unknown' };
     case 'privacy':
-      return segments.length === 1 ? { key: 'privacy' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'privacy' } : { key: 'unknown' };
     case 'partners':
-      return segments.length === 1 ? { key: 'partners' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'partners' } : { key: 'unknown' };
     case 'services':
-      return segments.length === 1 ? { key: 'services' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'services' } : { key: 'unknown' };
     case 'about':
-      return segments.length === 1 ? { key: 'about' } : { key: 'other' };
+      return segments.length === 1 ? { key: 'about' } : { key: 'unknown' };
     default:
-      return { key: 'other' };
+      return { key: 'unknown' };
   }
 }
 
@@ -371,6 +391,8 @@ export type TrafficReport = {
   changePercent: number | null;
   averagePerDay: number;
   busiestDay: DailyViews | null;
+  /** The previous window's busiest day, for the busiest-day delta pill. */
+  previousBusiestDay: DailyViews | null;
   series: DailyViews[];
   previousSeries: DailyViews[];
   topPages: TrafficTopPage[];
@@ -388,8 +410,6 @@ export type TrafficReportInput = {
   pathTotals: PathTotal[];
   localeTotals: LocaleTotal[];
 };
-
-const TOP_PAGES = 10;
 
 function sharePercent(value: number, total: number): number {
   if (total <= 0) {
@@ -413,10 +433,22 @@ export function buildTrafficReport(input: TrafficReportInput): TrafficReport {
     busiestDay = null;
   }
 
+  let previousBusiestDay: DailyViews | null = null;
+  for (const day of previousSeries) {
+    if (day.count > (previousBusiestDay?.count ?? 0)) {
+      previousBusiestDay = day;
+    }
+  }
+  if (input.previousTotal === 0) {
+    previousBusiestDay = null;
+  }
+
+  // Every path is kept so "Show more" can reveal the rest without another
+  // query. The UI renders the first ten and expands on demand.
   const sortedPaths = [...input.pathTotals].sort(
     (a, b) => b.total - a.total || a.path.localeCompare(b.path)
   );
-  const topPages = sortedPaths.slice(0, TOP_PAGES).map((row) => ({
+  const topPages = sortedPaths.map((row) => ({
     path: row.path,
     label: pageLabel(row.path),
     total: row.total,
@@ -463,6 +495,7 @@ export function buildTrafficReport(input: TrafficReportInput): TrafficReport {
         ? Math.round((input.currentTotal / input.days) * 10) / 10
         : 0,
     busiestDay,
+    previousBusiestDay,
     series,
     previousSeries,
     topPages,

@@ -66,7 +66,7 @@ export function AdminThumb({
   // works only by accident. Both plates keep the same height, so a column of
   // thumbnails stays aligned whichever artwork a row happens to hold.
   const plateBase =
-    'flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone-200';
+    'flex h-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-200';
   const plateSize = contain ? 'w-20 p-1.5' : 'w-10';
 
   if (!src || !loaded) {

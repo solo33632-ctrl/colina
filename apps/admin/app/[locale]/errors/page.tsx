@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { ClearResolvedButton } from '@/components/clear-resolved-button';
 import { ErrorRowActions } from '@/components/error-row-actions';
 import { inputClasses } from '@/components/form-fields';
 import { ListEmptyState } from '@/components/list-empty-state';
 import { ListPagination } from '@/components/list-pagination';
+import { StatusPill } from '@/components/status-pill';
 import { Link } from '@/i18n/navigation';
 import { intlLocale, relativeTime } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
@@ -101,7 +103,7 @@ export default async function ErrorsPage({ searchParams }: Props) {
           <div className="min-w-[11rem] flex-1 sm:max-w-[14rem]">
             <label
               htmlFor="error-status-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.status')}
             </label>
@@ -119,7 +121,7 @@ export default async function ErrorsPage({ searchParams }: Props) {
           <div className="min-w-[11rem] flex-1 sm:max-w-[14rem]">
             <label
               htmlFor="error-source-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.source')}
             </label>
@@ -156,12 +158,12 @@ export default async function ErrorsPage({ searchParams }: Props) {
           />
         ) : (
           <>
-            <div className="mt-6 overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
+            <div className="mt-6 overflow-x-auto rounded-card border border-stone-200/80 bg-white shadow-card">
               <table
                 aria-label={t('table.label')}
                 className="w-full min-w-[56rem] text-start text-sm"
               >
-                <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+                <thead className="border-b border-stone-200/80 bg-stone-50/80 text-[11px] uppercase tracking-[0.12em] text-stone-500 rtl:tracking-normal">
                   <tr>
                     {(
                       [
@@ -195,12 +197,12 @@ export default async function ErrorsPage({ searchParams }: Props) {
                       <tr
                         key={row.id}
                         data-testid="error-row"
-                        className="border-b border-stone-100 align-top last:border-0"
+                        className="h-14 border-b border-stone-100 align-top transition-colors last:border-0 hover:bg-stone-50/70"
                       >
                         <td className="px-4 py-3">
-                          <span className="inline-flex whitespace-nowrap rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+                          <StatusPill tone="neutral">
                             {sourceLabel(row.source)}
-                          </span>
+                          </StatusPill>
                         </td>
                         <td className="max-w-[16rem] px-4 py-3">
                           <code className="break-all font-mono text-xs text-stone-600">
@@ -224,18 +226,13 @@ export default async function ErrorsPage({ searchParams }: Props) {
                           </time>
                         </td>
                         <td className="px-4 py-3">
-                          <span
-                            className={[
-                              'inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium',
-                              row.resolved
-                                ? 'border-amber-300 bg-amber-50 text-amber-900'
-                                : 'border-red-300 bg-red-50 text-red-700',
-                            ].join(' ')}
+                          <StatusPill
+                            tone={row.resolved ? 'warning' : 'danger'}
                           >
                             {row.resolved
                               ? t('status.resolved')
                               : t('status.unresolved')}
-                          </span>
+                          </StatusPill>
                         </td>
                         <td className="px-4 py-3">
                           <ErrorRowActions

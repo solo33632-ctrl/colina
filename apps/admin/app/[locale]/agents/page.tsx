@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Link, getPathname } from '@/i18n/navigation';
 import { AdminTable, type AdminTableColumn } from '@/components/admin-table';
+import { selectClasses } from '@/components/form-fields';
 import { AdminThumb } from '@/components/admin-thumb';
 import { AgentPublishButton } from '@/components/agent-publish-button';
 import { AgentStatusBadge } from '@/components/agent-status-badge';
@@ -159,7 +162,7 @@ export default async function AgentsPage({ searchParams }: Props) {
         </a>
       ) : null}
       {!row.phone && !row.email ? (
-        <span className="text-sm text-stone-400">{common('none')}</span>
+        <span className="text-sm text-stone-500">{common('none')}</span>
       ) : null}
     </div>
   );
@@ -293,7 +296,7 @@ export default async function AgentsPage({ searchParams }: Props) {
           <div>
             <label
               htmlFor="agent-country-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('list.filterByCountry')}
             </label>
@@ -301,7 +304,7 @@ export default async function AgentsPage({ searchParams }: Props) {
               id="agent-country-filter"
               name="country"
               defaultValue={countryFilter ?? ''}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+              className={selectClasses}
             >
               <option value="">{t('list.allCountries')}</option>
               {countries.map((countryRow) => (
@@ -316,7 +319,7 @@ export default async function AgentsPage({ searchParams }: Props) {
           <div>
             <label
               htmlFor="agent-status-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {common('filterByStatus')}
             </label>
@@ -324,7 +327,7 @@ export default async function AgentsPage({ searchParams }: Props) {
               id="agent-status-filter"
               name="status"
               defaultValue={statusFilter ?? ''}
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+              className={selectClasses}
             >
               <option value="">{t('list.allStatuses')}</option>
               {STATUS_VALUES.map((value) => (

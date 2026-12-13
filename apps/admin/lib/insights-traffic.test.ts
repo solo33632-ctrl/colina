@@ -86,21 +86,20 @@ describe('percentChange', () => {
     expect(percentChange(1, 3)).toBe(-67);
   });
 
-  it('is null when there is no previous window to compare against', () => {
-    expect(percentChange(0, 0)).toBeNull();
+  it('is zero for two empty windows and null for missing prior data', () => {
+    expect(percentChange(0, 0)).toBe(0);
     expect(percentChange(42, 0)).toBeNull();
   });
 });
 
 describe('trafficChange', () => {
-  it('keeps the empty-previous-period message', () => {
+  it('keeps the empty-previous-period message when current views exist', () => {
     expect(trafficChange(12, 0)).toEqual({ kind: 'empty' });
-    expect(trafficChange(0, 0)).toEqual({ kind: 'empty' });
   });
 
-  it('reports no change when both windows match', () => {
+  it('reports no change when both windows match, including two empty ones', () => {
     expect(trafficChange(40, 40)).toEqual({ kind: 'same' });
-    expect(trafficChange(0, 0)).toEqual({ kind: 'empty' });
+    expect(trafficChange(0, 0)).toEqual({ kind: 'same' });
   });
 
   it('uses an absolute count below the small-window threshold', () => {
@@ -264,17 +263,38 @@ describe('pageLabel', () => {
     });
     expect(pageLabel('/maintenance/line-a/request-1')).toEqual({
       key: 'maintenanceRequest',
-      name: 'line-a/request-1',
+      name: 'line-a',
     });
   });
 
-  it('falls back to other for unknown or deeper routes', () => {
+  it('drops cuid-like detail segments from the title', () => {
+    expect(pageLabel('/machines/cmv7304c80002qn42zh5jj2u0')).toEqual({
+      key: 'machinePage',
+    });
+    expect(pageLabel('/categories/cmv7304c80002qn42zh5jj2u0')).toEqual({
+      key: 'categoryPage',
+    });
+    expect(pageLabel('/maintenance/cmv7304c80002qn42zh5jj2u0')).toEqual({
+      key: 'maintenanceCategoryPage',
+    });
+    expect(
+      pageLabel(
+        '/maintenance/cmv7304c80002qn42zh5jj2u0/cmv7304c80002qn42zh5jj2u1'
+      )
+    ).toEqual({ key: 'maintenanceRequestPage' });
+    expect(pageLabel('/maintenance/line-a/cmv7304c80002qn42zh5jj2u1')).toEqual({
+      key: 'maintenanceRequest',
+      name: 'line-a',
+    });
+  });
+
+  it('falls back to the path itself for unknown or deeper routes', () => {
     expect(pageLabel('/machines/colina-pack-s/gallery')).toEqual({
       key: 'machine',
       name: 'colina-pack-s',
     });
-    expect(pageLabel('/contact/thanks')).toEqual({ key: 'other' });
-    expect(pageLabel('/another-page')).toEqual({ key: 'other' });
+    expect(pageLabel('/contact/thanks')).toEqual({ key: 'unknown' });
+    expect(pageLabel('/another-page')).toEqual({ key: 'unknown' });
   });
 });
 
@@ -324,6 +344,8 @@ describe('buildTrafficReport', () => {
     expect(report.busiestDay?.date.getTime()).toBe(
       current.from.getTime() + 3 * DAY_MS
     );
+    // The previous window's peak is the comparison for the busiest-day pill.
+    expect(report.previousBusiestDay?.count).toBe(50);
   });
 
   it('ranks top pages, computes shares and maps friendly labels', () => {
@@ -360,7 +382,7 @@ describe('buildTrafficReport', () => {
     expect(report.topPages[2].share).toBe(20);
   });
 
-  it('caps top pages at ten while sections still sum every path', () => {
+  it('keeps every top page so the UI can reveal the rest without a query', () => {
     const pathTotals = Array.from({ length: 20 }, (_, index) => ({
       path: `/machines/m-${index}`,
       total: index + 1,
@@ -372,7 +394,7 @@ describe('buildTrafficReport', () => {
       })
     );
 
-    expect(report.topPages).toHaveLength(10);
+    expect(report.topPages).toHaveLength(20);
     const machines = report.sections.find(
       (section) => section.section === 'machines'
     );
@@ -431,9 +453,10 @@ describe('buildTrafficReport', () => {
       reportInput({ currentTotal: 0, previousTotal: 0 })
     );
 
-    expect(report.changePercent).toBeNull();
+    expect(report.changePercent).toBe(0);
     expect(report.averagePerDay).toBe(0);
     expect(report.busiestDay).toBeNull();
+    expect(report.previousBusiestDay).toBeNull();
     expect(report.series).toHaveLength(7);
     expect(report.series.every((day) => day.count === 0)).toBe(true);
     expect(report.previousSeries).toHaveLength(7);

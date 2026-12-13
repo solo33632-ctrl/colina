@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { AuditChangeTable } from '@/components/audit-change-table';
 import { inputClasses } from '@/components/form-fields';
 import { ListEmptyState } from '@/components/list-empty-state';
 import { ListFilters } from '@/components/list-filters';
 import { ListPagination } from '@/components/list-pagination';
+import { StatusPill } from '@/components/status-pill';
 import { requirePermission } from '@/lib/permissions';
 import {
   AUDIT_ACTIONS,
@@ -223,7 +225,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           <div className="min-w-[9rem] flex-1 sm:max-w-[13rem]">
             <label
               htmlFor="audit-entity-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.entity')}
             </label>
@@ -245,7 +247,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           <div className="min-w-[10rem] flex-1 sm:max-w-[16rem]">
             <label
               htmlFor="audit-action-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.action')}
             </label>
@@ -267,7 +269,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           <div className="min-w-[10rem] flex-1 sm:max-w-[14rem]">
             <label
               htmlFor="audit-admin-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.admin')}
             </label>
@@ -307,7 +309,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           <div className="min-w-[8.5rem] flex-1 sm:max-w-[11rem]">
             <label
               htmlFor="audit-from-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.from')}
             </label>
@@ -323,7 +325,7 @@ export default async function AuditLogPage({ searchParams }: Props) {
           <div className="min-w-[8.5rem] flex-1 sm:max-w-[11rem]">
             <label
               htmlFor="audit-to-filter"
-              className="mb-1 block text-sm font-medium text-stone-700"
+              className="mb-1.5 block text-sm font-medium text-stone-700"
             >
               {t('filters.to')}
             </label>
@@ -402,9 +404,9 @@ export default async function AuditLogPage({ searchParams }: Props) {
                                 t('deletedAdmin')}
                             </span>
                             {!entry.adminUser && entry.actorEmail ? (
-                              <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
+                              <StatusPill tone="warning">
                                 {t('deletedAccount')}
-                              </span>
+                              </StatusPill>
                             ) : null}
                             <span aria-hidden="true">
                               {common('separator')}
@@ -421,9 +423,9 @@ export default async function AuditLogPage({ searchParams }: Props) {
                             <span>{fullTime}</span>
                           </p>
                         </div>
-                        <span className="inline-flex whitespace-nowrap rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+                        <StatusPill tone="neutral">
                           {entityLabel(entry.entity)}
-                        </span>
+                        </StatusPill>
                       </div>
 
                       <details

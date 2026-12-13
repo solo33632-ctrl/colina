@@ -2,9 +2,9 @@
 
 import { signOut } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 
-export function LogoutButton() {
+export function LogoutButton({ className }: { className?: string }) {
   const t = useTranslations('Auth');
   // signOut posts to the unprefixed `/api/auth/signout`, so the callback URL
   // is built here with the active locale: logging out must not bounce the
@@ -14,7 +14,8 @@ export function LogoutButton() {
   return (
     <Button
       variant="secondary"
-      size="sm"
+      size="md"
+      className={className}
       onClick={() => signOut({ callbackUrl: `/${locale}/login` })}
     >
       {t('logout')}

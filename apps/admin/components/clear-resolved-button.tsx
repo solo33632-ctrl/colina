@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import { clearResolvedErrors } from '@/lib/actions/errors';
 import { ConfirmDialog } from './confirm-dialog';

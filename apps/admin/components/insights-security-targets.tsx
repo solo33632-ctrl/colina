@@ -1,54 +1,45 @@
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import type { SecurityTarget } from '@/lib/insights-security';
-import { intlLocale } from '@/lib/format';
+import { formatNumber, formatPercent } from '@/lib/format';
+import {
+  InsightsRankedList,
+  type RankedListRow,
+} from '@/components/insights-ranked-list';
 
-// The most frequently targeted forms/endpoints, as a horizontal bar list.
-// `source` is a code-owned target name, so it is shown verbatim in monospace
-// and remains useful when correlated with request logs.
+// The most frequently targeted forms/endpoints, ranked with the same list as
+// Top pages. `target` is a code-owned target name, so it is shown verbatim in
+// monospace and remains useful when correlated with request logs.
 export async function InsightsSecurityTargets({
   targets,
 }: {
   targets: SecurityTarget[];
 }) {
-  const locale = await getLocale();
-  const intl = intlLocale(locale as 'ar' | 'en');
-  const number = (value: number) => value.toLocaleString(intl);
-  const percent = (value: number) =>
-    new Intl.NumberFormat(intl, {
-      style: 'percent',
-      maximumFractionDigits: 1,
-    }).format(value / 100);
+  const t = await getTranslations('Insights');
+  const locale = (await getLocale()) as 'ar' | 'en';
+
+  if (targets.length === 0) {
+    return <p className="text-sm text-stone-500">{t('noEvents')}</p>;
+  }
+
+  const rows: RankedListRow[] = targets.map((target, index) => ({
+    key: target.target,
+    rank: formatNumber(index + 1, locale),
+    rankLabel: t('rankLabel', { rank: formatNumber(index + 1, locale) }),
+    title: target.target,
+    totalLabel: formatNumber(target.total, locale),
+    shareLabel: formatPercent(target.share, locale),
+    share: target.share,
+    monospaceTitle: true,
+  }));
 
   return (
-    <ol data-testid="insights-security-targets" className="grid gap-4">
-      {targets.map((target) => (
-        <li key={target.target} data-testid="insights-security-target">
-          <div className="flex items-baseline justify-between gap-3">
-            <span
-              dir="ltr"
-              className="min-w-0 break-all font-mono text-sm text-stone-900"
-            >
-              {target.target}
-            </span>
-            <span className="shrink-0 text-sm tabular-nums text-stone-900">
-              <span className="font-semibold">{number(target.total)}</span>
-              <span className="text-stone-500">
-                {' · '}
-                {percent(target.share)}
-              </span>
-            </span>
-          </div>
-          <div
-            className="mt-1.5 h-2 overflow-hidden rounded-full bg-stone-100"
-            aria-hidden="true"
-          >
-            <div
-              className="h-full rounded-full bg-brand-600"
-              style={{ width: `${target.share}%` }}
-            />
-          </div>
-        </li>
-      ))}
-    </ol>
+    <InsightsRankedList
+      rows={rows}
+      initialCount={5}
+      showMoreLabel={t('showMore')}
+      showLessLabel={t('showLess')}
+      testId="insights-security-targets"
+      itemTestId="insights-security-target"
+    />
   );
 }

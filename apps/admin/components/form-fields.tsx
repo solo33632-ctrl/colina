@@ -6,7 +6,11 @@ import type { ReactNode } from 'react';
 // deploys, separate cookie/session domains).
 
 export const inputClasses =
-  'w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600';
+  'min-h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm transition-colors placeholder:text-stone-500 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600';
+
+// Native selects share the field surface; the extra end padding leaves room
+// for the platform arrow in both LTR and RTL.
+export const selectClasses = `${inputClasses} pe-9`;
 
 const errorClasses = 'mt-1 text-sm text-red-700';
 
@@ -24,7 +28,7 @@ export function Field({ id, label, error, children }: FieldProps) {
     <div>
       <label
         htmlFor={id}
-        className="mb-1 block text-sm font-medium text-stone-700"
+        className="mb-1.5 block text-sm font-medium text-stone-700"
       >
         {label}
       </label>

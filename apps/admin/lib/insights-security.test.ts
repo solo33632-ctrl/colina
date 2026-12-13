@@ -274,7 +274,7 @@ describe('buildSecurityReport', () => {
     expect(
       report.types
         .filter((row) => row.type !== 'LOGIN_FAILED')
-        .every((row) => row.changePercent === null)
+        .every((row) => row.changePercent === 0)
     ).toBe(true);
   });
 
@@ -353,9 +353,9 @@ describe('buildSecurityReport', () => {
       })
     );
 
-    expect(report.changePercent).toBeNull();
+    expect(report.changePercent).toBe(0);
     expect(report.types.every((row) => row.total === 0)).toBe(true);
-    expect(report.types.every((row) => row.changePercent === null)).toBe(true);
+    expect(report.types.every((row) => row.changePercent === 0)).toBe(true);
     expect(report.series).toHaveLength(7);
     expect(report.series.every((day) => day.total === 0)).toBe(true);
     expect(report.topTargets).toEqual([]);

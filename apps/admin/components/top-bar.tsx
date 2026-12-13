@@ -4,19 +4,22 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { AdminLanguageSwitcher } from './language-switcher';
 import { Icon } from './icons';
-import { LogoutButton } from './logout-button';
 import { SidebarDrawer, SIDEBAR_DRAWER_ID } from './sidebar-drawer';
 import type { SidebarGroup } from '@/lib/sidebar';
 
 // Top bar of the page column. It owns the drawer state because the hamburger
 // that opens the drawer lives here, and the drawer is rendered as a sibling of
-// the bar so the navigation panel is not nested inside a <header>.
+// the bar so the navigation panel is not nested inside a <header>. The
+// signed-in identity and logout live in the sidebar user card; the bar keeps
+// the language switcher.
 export function AdminTopBar({
   groups,
+  name,
   email,
   roleLabel,
 }: {
   groups: SidebarGroup[];
+  name: string | null;
   email: string;
   roleLabel: string;
 }) {
@@ -37,8 +40,8 @@ export function AdminTopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-stone-200 bg-white">
-        <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 border-b border-stone-200/60 bg-stone-50/80 backdrop-blur-md">
+        <div className="flex h-14 items-center gap-3 px-4 sm:px-6 lg:px-8">
           <button
             ref={triggerRef}
             type="button"
@@ -46,31 +49,20 @@ export function AdminTopBar({
             aria-expanded={open}
             aria-controls={SIDEBAR_DRAWER_ID}
             aria-label={t('openMenu')}
-            className="-ms-2 rounded-lg p-2 text-stone-600 hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 lg:hidden"
+            className="-ms-2 rounded-xl p-2 text-stone-600 hover:bg-brand-50 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 lg:hidden"
           >
             <Icon name="menu" className="h-6 w-6" />
           </button>
           <div className="ms-auto flex items-center gap-2 sm:gap-3">
             <AdminLanguageSwitcher />
-            <div className="hidden flex-col items-end text-sm leading-tight md:flex">
-              {/* An address is Latin script even on an Arabic page: without an
-                  explicit `dir`, RTL text-overflow clips it from the left and
-                  the ellipsis lands in the middle of the address. */}
-              <span
-                dir="ltr"
-                title={email}
-                className="block max-w-[9rem] truncate font-medium text-stone-800 sm:max-w-xs"
-              >
-                {email}
-              </span>
-              <span className="text-xs text-stone-500">{roleLabel}</span>
-            </div>
-            <LogoutButton />
           </div>
         </div>
       </header>
       <SidebarDrawer
         groups={groups}
+        name={name}
+        email={email}
+        roleLabel={roleLabel}
         open={open}
         onClose={() => setOpen(false)}
       />

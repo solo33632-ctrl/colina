@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Field, inputClasses } from './form-fields';
 import { Icon } from './icons';
 import { useRouter } from '@/i18n/navigation';

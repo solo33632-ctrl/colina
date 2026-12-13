@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { getTranslations } from 'next-intl/server';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { inputClasses } from './form-fields';
 
@@ -36,7 +36,7 @@ export async function ListFilters({
       <div className="min-w-[12rem] flex-1 sm:max-w-xs">
         <label
           htmlFor="list-search"
-          className="mb-1 block text-sm font-medium text-stone-700"
+          className="mb-1.5 block text-sm font-medium text-stone-700"
         >
           {label ?? common('search')}
         </label>

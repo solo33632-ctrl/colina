@@ -14,10 +14,16 @@ export const SIDEBAR_DRAWER_ID = 'admin-sidebar-drawer';
 // point away from the content: negative in LTR, positive in RTL.
 export function SidebarDrawer({
   groups,
+  name,
+  email,
+  roleLabel,
   open,
   onClose,
 }: {
   groups: SidebarGroup[];
+  name: string | null;
+  email: string;
+  roleLabel: string;
   open: boolean;
   onClose: () => void;
 }) {
@@ -59,7 +65,7 @@ export function SidebarDrawer({
         // made inert while closed rather than only visually hidden.
         inert={!open}
         className={[
-          'fixed inset-y-0 start-0 z-40 w-72 border-e border-stone-200 bg-white shadow-xl transition-transform duration-200 ease-out lg:hidden',
+          'fixed inset-y-0 start-0 z-40 w-72 border-e border-stone-200/80 bg-white shadow-dialog transition-transform duration-200 ease-out lg:hidden',
           open ? 'translate-x-0' : 'ltr:-translate-x-full rtl:translate-x-full',
         ].join(' ')}
       >
@@ -68,11 +74,17 @@ export function SidebarDrawer({
           type="button"
           onClick={onClose}
           aria-label={t('closeMenu')}
-          className="absolute end-2 top-3.5 rounded-lg p-2 text-stone-500 hover:bg-stone-100 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="absolute end-2 top-3.5 rounded-xl p-2 text-stone-500 hover:bg-brand-50 hover:text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           <Icon name="close" className="h-5 w-5" />
         </button>
-        <AdminSidebar groups={groups} onNavigate={onClose} />
+        <AdminSidebar
+          groups={groups}
+          name={name}
+          email={email}
+          roleLabel={roleLabel}
+          onNavigate={onClose}
+        />
       </aside>
     </>
   );

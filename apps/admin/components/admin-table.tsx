@@ -30,15 +30,15 @@ export function AdminTable<Row>({
   rowKey,
 }: AdminTableProps<Row>) {
   return (
-    <div className="mt-6 overflow-x-auto rounded-xl border border-stone-200 bg-white shadow-sm">
+    <div className="mt-6 overflow-x-auto rounded-card border border-stone-200/80 bg-white shadow-card">
       <table aria-label={label} className="w-full text-start text-sm">
         <thead>
-          <tr className="border-b border-stone-200 bg-stone-50 text-xs uppercase tracking-wide text-stone-500">
+          <tr className="border-b border-stone-200/80 bg-stone-50/80 text-[11px] uppercase tracking-[0.12em] text-stone-500 rtl:tracking-normal">
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
-                className={['px-4 py-3 font-semibold', column.className ?? '']
+                className={['px-4 py-3.5 font-semibold', column.className ?? '']
                   .filter(Boolean)
                   .join(' ')}
               >
@@ -51,12 +51,12 @@ export function AdminTable<Row>({
           {rows.map((row) => (
             <tr
               key={rowKey(row)}
-              className="border-b border-stone-100 last:border-b-0 hover:bg-stone-50"
+              className="h-14 border-b border-stone-100 transition-colors last:border-b-0 hover:bg-stone-50/70"
             >
               {columns.map((column) => (
                 <td
                   key={column.key}
-                  className={['px-4 py-2 align-middle', column.className ?? '']
+                  className={['px-4 py-3 align-middle', column.className ?? '']
                     .filter(Boolean)
                     .join(' ')}
                 >

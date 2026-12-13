@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import {
   deleteAdminUser,
@@ -142,7 +142,7 @@ export function DeleteUserButton({
         aria-labelledby={titleId}
         aria-describedby={result ? undefined : descriptionId}
         onKeyDown={trapDialogTab}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl border border-stone-200 bg-white p-6 text-start text-stone-900 shadow-xl backdrop:bg-overlay/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-card border border-stone-200/80 bg-white p-6 text-start text-stone-900 shadow-dialog backdrop:bg-overlay/50"
       >
         {open ? (
           result ? (
@@ -270,7 +270,7 @@ export function DeleteUserButton({
                 <div className="mt-4">
                   <label
                     htmlFor="delete-user-confirm-email"
-                    className="mb-1 block text-sm font-medium text-stone-700"
+                    className="mb-1.5 block text-sm font-medium text-stone-700"
                   >
                     {t('deleteDialog.typeEmail', { email })}
                   </label>

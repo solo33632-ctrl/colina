@@ -2,10 +2,11 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { useRouter } from '@/i18n/navigation';
 import { updateLeadStatus } from '@/lib/actions/leads';
 import { LEAD_STATUSES } from '@/lib/lead-status';
+import { selectClasses } from './form-fields';
 
 // The option values are the stored codes; the visible text comes from
 // `Leads.statuses.*` (see `lib/lead-status.ts`).
@@ -50,7 +51,7 @@ export function LeadStatusForm({
       <div>
         <label
           htmlFor="lead-status"
-          className="mb-1 block text-sm font-medium text-stone-700"
+          className="mb-1.5 block text-sm font-medium text-stone-700"
         >
           {t('statusLabel')}
         </label>
@@ -58,7 +59,7 @@ export function LeadStatusForm({
           id="lead-status"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-          className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
+          className={selectClasses}
         >
           {LEAD_STATUSES.map((option) => (
             <option key={option} value={option}>

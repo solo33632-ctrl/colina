@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Card } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { Field, inputClasses } from './form-fields';
 import { FormActions } from './form-actions';
 import { saveSiteSettings } from '@/lib/actions/settings';

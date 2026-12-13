@@ -29,7 +29,7 @@ export async function ListPagination({
       {page > 1 ? (
         <Link
           href={buildHref(page - 1)}
-          className="rounded text-sm font-medium text-brand-700 hover:text-brand-800"
+          className="rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           {common('previous')}
         </Link>
@@ -40,7 +40,7 @@ export async function ListPagination({
       {page < totalPages ? (
         <Link
           href={buildHref(page + 1)}
-          className="rounded text-sm font-medium text-brand-700 hover:text-brand-800"
+          className="rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           {common('next')}
         </Link>

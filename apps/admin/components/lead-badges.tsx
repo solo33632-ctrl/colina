@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LeadStatus } from '@/lib/lead-status';
 import type { LeadKind } from '@/lib/leads-query';
+import { StatusPill, type StatusTone } from './status-pill';
 
 // Small status/type pills shared by the leads table, the phone cards and the
 // detail page. Only the existing brand/stone scales are used, so the pills
@@ -8,10 +9,10 @@ import type { LeadKind } from '@/lib/leads-query';
 
 type Tone = 'brand' | 'brandSoft' | 'stone';
 
-const TONE_CLASSES: Record<Tone, string> = {
-  brand: 'border-brand-200 bg-brand-100 text-brand-800',
-  brandSoft: 'border-brand-200 bg-brand-50 text-brand-700',
-  stone: 'border-stone-200 bg-stone-100 text-stone-700',
+const TONE_MAP: Record<Tone, StatusTone> = {
+  brand: 'brand',
+  brandSoft: 'brandSoft',
+  stone: 'neutral',
 };
 
 export function LeadBadge({
@@ -21,13 +22,7 @@ export function LeadBadge({
   children: ReactNode;
   tone?: Tone;
 }) {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${TONE_CLASSES[tone]}`}
-    >
-      {children}
-    </span>
-  );
+  return <StatusPill tone={TONE_MAP[tone]}>{children}</StatusPill>;
 }
 
 export function leadKindTone(kind: LeadKind): Tone {

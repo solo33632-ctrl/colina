@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { StatusPill } from './status-pill';
 
 // Stage 4e: the two small state pills the machines/categories lists share.
 //
@@ -14,18 +15,10 @@ export function PublishStatusBadge({
   children: ReactNode;
 }) {
   return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium ${published ? 'border-brand-200 bg-brand-50 text-brand-800' : 'border-amber-300 bg-amber-50 text-amber-900'}`}
-    >
-      {children}
-    </span>
+    <StatusPill tone={published ? 'brand' : 'warning'}>{children}</StatusPill>
   );
 }
 
 export function EditorOriginBadge({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
-      {children}
-    </span>
-  );
+  return <StatusPill tone="neutral">{children}</StatusPill>;
 }

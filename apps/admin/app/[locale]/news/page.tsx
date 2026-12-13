@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Link, getPathname } from '@/i18n/navigation';
 import { AdminTable, type AdminTableColumn } from '@/components/admin-table';
 import { AdminThumb } from '@/components/admin-thumb';

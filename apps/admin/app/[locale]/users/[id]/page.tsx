@@ -3,12 +3,14 @@ import type { ReactNode } from 'react';
 import { notFound } from 'next/navigation';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 import { AuditChangeTable } from '@/components/audit-change-table';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ListEmptyState } from '@/components/list-empty-state';
 import { ListPagination } from '@/components/list-pagination';
+import { StatusPill } from '@/components/status-pill';
 import {
   auditEntityLabelKey,
   auditEntityType,
@@ -227,9 +229,9 @@ export default async function UserActivityPage({
                             <span>{fullTime}</span>
                           </p>
                         </div>
-                        <span className="inline-flex whitespace-nowrap rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+                        <StatusPill tone="neutral">
                           {entityLabel(entry.entity)}
-                        </span>
+                        </StatusPill>
                       </div>
 
                       <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">

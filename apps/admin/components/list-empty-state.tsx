@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
-import { Button, Card } from '@colina/ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
 
 // What replaces the table when a list has no rows. Two situations, and they

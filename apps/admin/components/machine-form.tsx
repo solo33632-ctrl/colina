@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl';
 import { useRouter } from '@/i18n/navigation';
 import { useMemo, useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
-import { Button, Card } from '@colina/ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Field, inputClasses } from './form-fields';
 import { FormActions } from './form-actions';
 import { GalleryAddTile } from './gallery-add-tile';
@@ -406,7 +407,7 @@ export function MachineForm({
         <Card title={common('sectionFiles')} className="lg:col-span-2">
           <div className="grid gap-6">
             <fieldset>
-              <legend className="mb-1 block text-sm font-medium text-stone-700">
+              <legend className="mb-1.5 block text-sm font-medium text-stone-700">
                 {t('form.datasheet')}
               </legend>
               <UploadField
@@ -439,7 +440,7 @@ export function MachineForm({
               ) : null}
             </fieldset>
             <fieldset>
-              <legend className="mb-1 block text-sm font-medium text-stone-700">
+              <legend className="mb-1.5 block text-sm font-medium text-stone-700">
                 {t('form.imagesLegend')}
               </legend>
               <ul className="grid gap-3 sm:grid-cols-2">

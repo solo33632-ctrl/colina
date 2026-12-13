@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import type { MouseEvent } from 'react';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { trapDialogTab } from './dialog-focus';
 import { Icon } from './icons';
 
@@ -107,7 +107,7 @@ export function ConfirmDialog({
       aria-describedby={error ? undefined : messageId}
       onClick={handleBackdropClick}
       onKeyDown={trapDialogTab}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-stone-200 bg-white p-6 text-start text-stone-900 shadow-xl backdrop:bg-overlay/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-card border border-stone-200/80 bg-white p-6 text-start text-stone-900 shadow-dialog backdrop:bg-overlay/50"
     >
       {/* Rendered only while open: a list puts one of these on every row, and
           a closed <dialog> is display:none, so its text would sit in the DOM

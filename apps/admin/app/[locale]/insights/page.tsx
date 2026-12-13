@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Card } from '@/components/ui/card';
 import { InsightsLocaleSplit } from '@/components/insights-locale-split';
 import { InsightsSections } from '@/components/insights-sections';
 import { InsightsSecurityChart } from '@/components/insights-security-chart';
@@ -11,6 +12,7 @@ import { InsightsSecurityTargets } from '@/components/insights-security-targets'
 import { InsightsTopPages } from '@/components/insights-top-pages';
 import { InsightsTrafficKpis } from '@/components/insights-traffic-kpis';
 import { InsightsTrendChart } from '@/components/insights-trend-chart';
+import { Icon } from '@/components/icons';
 import { ListPagination } from '@/components/list-pagination';
 import { Link } from '@/i18n/navigation';
 import { requirePermission } from '@/lib/permissions';
@@ -18,13 +20,14 @@ import {
   loadSecurityReport,
   parseEventType,
   parsePage,
+  type SecurityTypeCounts,
 } from '@/lib/insights-security';
 import {
   loadTrafficReport,
   parseTrafficRange,
   TRAFFIC_RANGE_DAYS,
 } from '@/lib/insights-traffic';
-import { intlLocale } from '@/lib/format';
+import { formatTime } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
 
 export async function generateMetadata({
@@ -70,8 +73,7 @@ export default async function InsightsPage({ searchParams }: Props) {
   const eventType = parseEventType(params.type);
   const page = parsePage(params.page);
   const now = new Date();
-  const locale = await getLocale();
-  const intl = intlLocale(locale as 'ar' | 'en');
+  const locale = (await getLocale()) as 'ar' | 'en';
 
   const [report, security] = await Promise.all([
     loadTrafficReport(days, now),
@@ -100,28 +102,25 @@ export default async function InsightsPage({ searchParams }: Props) {
     return `/insights?${query.toString()}`;
   };
 
-  const updatedTime = new Intl.DateTimeFormat(intl, {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(now);
+  const updatedTime = formatTime(now, locale);
 
   return (
     <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold text-stone-900">
+        <header className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+          <div className="min-w-0 max-w-3xl">
+            <h1 className="text-2xl font-bold tracking-tight text-stone-900">
               {t('heading')}
             </h1>
-            <p className="mt-1 max-w-3xl text-sm text-stone-600">
+            <p className="mt-2 text-sm leading-relaxed text-stone-600">
               {t('intro')}
             </p>
           </div>
-          <div className="flex flex-col gap-2 sm:items-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-col lg:items-end">
             <nav
               aria-label={t('rangeLabel')}
               data-testid="insights-range-switch"
-              className="inline-flex overflow-hidden rounded-lg border border-stone-300"
+              className="inline-flex w-fit rounded-xl border border-stone-200 bg-stone-100/80 p-1"
             >
               {TRAFFIC_RANGE_DAYS.map((option) => {
                 const active = option === days;
@@ -131,94 +130,111 @@ export default async function InsightsPage({ searchParams }: Props) {
                     href={href({ range: option })}
                     aria-current={active ? 'page' : undefined}
                     className={[
-                      'px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
+                      'rounded-lg px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600',
                       active
-                        ? 'bg-brand-600 text-white'
-                        : 'bg-white text-stone-700 hover:bg-stone-100',
+                        ? 'bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-sm shadow-brand-900/20'
+                        : 'text-stone-700 hover:bg-white/80',
                     ].join(' ')}
                   >
-                    {t(`ranges.${option}` as never)}
+                    {t(`rangesShort.${option}` as never)}
                   </Link>
                 );
               })}
             </nav>
-            <p className="text-sm text-stone-500">
+            <p className="inline-flex items-center gap-1.5 text-xs text-stone-500">
+              <Icon name="clock" className="h-4 w-4" />
               {t('updatedAt', { time: updatedTime })}
             </p>
           </div>
-        </div>
+        </header>
 
-        <section aria-labelledby="insights-traffic-heading" className="mt-8">
-          <h2
-            id="insights-traffic-heading"
-            className="text-lg font-semibold text-stone-900"
-          >
-            {t('trafficHeading')}
-          </h2>
+        <section aria-labelledby="insights-traffic-heading" className="mt-10">
+          <div className="max-w-3xl">
+            <h2
+              id="insights-traffic-heading"
+              className="text-xl font-semibold tracking-tight text-stone-900"
+            >
+              {t('trafficHeading')}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">
+              {t('trafficDescription')}
+            </p>
+          </div>
 
           <InsightsTrafficKpis report={report} />
 
-          {report.total === 0 ? (
-            <Card className="mt-4" description={t('trafficEmpty')} />
-          ) : (
-            <>
-              <h3 className="mt-8 text-sm font-semibold text-stone-700">
-                {t('trendHeading')}
+          <section aria-labelledby="insights-trend-heading" className="mt-8">
+            <h3
+              id="insights-trend-heading"
+              className="text-sm font-semibold text-stone-700"
+            >
+              {t('trendHeading')}
+            </h3>
+            <Card className="mt-4 min-w-0">
+              <InsightsTrendChart report={report} />
+            </Card>
+          </section>
+
+          <div className="mt-8 grid min-w-0 items-stretch gap-6 xl:grid-cols-2">
+            <section
+              aria-labelledby="insights-sections-heading"
+              className="min-w-0"
+            >
+              <h3
+                id="insights-sections-heading"
+                className="text-sm font-semibold text-stone-700"
+              >
+                {t('sectionsHeading')}
               </h3>
-              <Card className="mt-4">
-                <InsightsTrendChart report={report} />
+              <Card className="mt-4 h-full">
+                <InsightsSections sections={report.sections} />
               </Card>
+            </section>
 
-              <div className="mt-8 grid min-w-0 gap-6 xl:grid-cols-2">
-                <section aria-labelledby="insights-top-pages-heading">
-                  <h3
-                    id="insights-top-pages-heading"
-                    className="text-sm font-semibold text-stone-700"
-                  >
-                    {t('topPagesHeading')}
-                  </h3>
-                  <Card className="mt-4">
-                    <InsightsTopPages pages={report.topPages} />
-                  </Card>
-                </section>
+            <section
+              aria-labelledby="insights-locale-heading"
+              className="min-w-0"
+            >
+              <h3
+                id="insights-locale-heading"
+                className="text-sm font-semibold text-stone-700"
+              >
+                {t('localeSplitHeading')}
+              </h3>
+              <Card className="mt-4 h-full">
+                <InsightsLocaleSplit locales={report.locales} />
+              </Card>
+            </section>
+          </div>
 
-                <div className="grid min-w-0 gap-6">
-                  <section aria-labelledby="insights-sections-heading">
-                    <h3
-                      id="insights-sections-heading"
-                      className="text-sm font-semibold text-stone-700"
-                    >
-                      {t('sectionsHeading')}
-                    </h3>
-                    <Card className="mt-4">
-                      <InsightsSections sections={report.sections} />
-                    </Card>
-                  </section>
-
-                  <section aria-labelledby="insights-locale-heading">
-                    <h3
-                      id="insights-locale-heading"
-                      className="text-sm font-semibold text-stone-700"
-                    >
-                      {t('localeSplitHeading')}
-                    </h3>
-                    <Card className="mt-4">
-                      <InsightsLocaleSplit locales={report.locales} />
-                    </Card>
-                  </section>
-                </div>
-              </div>
-            </>
-          )}
+          <section
+            aria-labelledby="insights-top-pages-heading"
+            className="mt-8 min-w-0"
+          >
+            <h3
+              id="insights-top-pages-heading"
+              className="text-sm font-semibold text-stone-700"
+            >
+              {t('topPagesHeading')}
+            </h3>
+            <Card className="mt-4">
+              <InsightsTopPages pages={report.topPages} />
+            </Card>
+          </section>
         </section>
 
         <section aria-labelledby="insights-security-heading" className="mt-12">
-          <h2
-            id="insights-security-heading"
-            className="text-lg font-semibold text-stone-900"
-          >
-            {t('securityHeading')}
-          </h2>
+          <div className="max-w-3xl">
+            <h2
+              id="insights-security-heading"
+              className="text-xl font-semibold tracking-tight text-stone-900"
+            >
+              {t('securityHeading')}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">
+              {t('securityDescription')}
+            </p>
+          </div>
 
           <InsightsSecurityKpis report={security} />
 
@@ -272,6 +288,12 @@ export default async function InsightsPage({ searchParams }: Props) {
                   <InsightsSecurityFilter
                     selected={eventType}
                     rangeDays={days}
+                    total={security.total}
+                    counts={
+                      Object.fromEntries(
+                        security.types.map((row) => [row.type, row.total])
+                      ) as SecurityTypeCounts
+                    }
                   />
                 </div>
 

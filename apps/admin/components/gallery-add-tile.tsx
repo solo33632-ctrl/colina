@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Button } from '@colina/ui';
+import { Button } from '@/components/ui/button';
 import { Icon } from './icons';
 import { ACCEPT_BY_KIND, type UploadTarget } from '@/lib/upload-rules';
 import {

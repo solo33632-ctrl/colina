@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
 import { prisma } from '@colina/db';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Button, Card, Container } from '@colina/ui';
+import { Container } from '@colina/ui';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Link, getPathname } from '@/i18n/navigation';
 import { AdminTable, type AdminTableColumn } from '@/components/admin-table';
 import { DeleteUserButton } from '@/components/delete-user-button';
 import { ListEmptyState } from '@/components/list-empty-state';
 import { ResetPasswordButton } from '@/components/reset-password-button';
 import { SaveBanner } from '@/components/save-banner';
+import { StatusPill } from '@/components/status-pill';
 import { intlLocale } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
 import { requirePermission } from '@/lib/permissions';
@@ -96,15 +99,9 @@ export default async function UsersPage({ searchParams }: Props) {
       key: 'role',
       header: t('table.role'),
       render: (row) => (
-        <span
-          className={
-            row.role === 'SUPER_ADMIN'
-              ? 'inline-flex rounded-full border border-brand-200 bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-800'
-              : 'inline-flex rounded-full border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700'
-          }
-        >
+        <StatusPill tone={row.role === 'SUPER_ADMIN' ? 'brand' : 'neutral'}>
           {roleLabel(row)}
-        </span>
+        </StatusPill>
       ),
     },
     {
@@ -121,7 +118,7 @@ export default async function UsersPage({ searchParams }: Props) {
       header: t('table.lastLogin'),
       // No login timestamp is stored yet; showing an em-dash is honest and
       // leaves the column ready for the value when it exists.
-      render: () => <span className="text-stone-400">{common('none')}</span>,
+      render: () => <span className="text-stone-500">{common('none')}</span>,
     },
     {
       key: 'actionsCount',

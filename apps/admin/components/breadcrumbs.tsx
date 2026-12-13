@@ -27,7 +27,7 @@ export async function Breadcrumbs({
             {sectionLabel}
           </Link>
         </li>
-        <li aria-hidden="true" className="text-stone-400">
+        <li aria-hidden="true" className="text-stone-500">
           {/* Pointing the other way in RTL, where the trail reads
               right-to-left. */}
           <Icon name="chevron" className="h-4 w-4 rtl:rotate-180" />

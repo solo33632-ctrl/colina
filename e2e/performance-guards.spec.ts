@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { test, expect, type Browser, type Page } from '@playwright/test';
+import { waitForHydration } from './admin-form';
 import {
   cleanupFixtures,
   createCategory,
@@ -56,6 +57,26 @@ const STUB_IMAGE = [
   '<rect width="1200" height="800" fill="#EB693F"/>',
   '</svg>',
 ].join('');
+
+/**
+ * Serve the synthetic Cloudinary host from a local stub.
+ *
+ * `CLOUDINARY_URL` is deliberately unreachable (there is no demo account).
+ * `ImageWithFallback` removes an `<img>` whose request fails and shows its
+ * fallback tile instead, so a page containing that fixture loses an image
+ * while a test is reading the set. The rule under test is the loading
+ * attributes, not reachability of a demo host, so any page that can show this
+ * fixture must answer the request locally.
+ */
+async function stubCloudinaryImages(page: Page) {
+  await page.route('https://res.cloudinary.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/svg+xml',
+      body: STUB_IMAGE,
+    })
+  );
+}
 
 let firstShowcaseId: string;
 
@@ -176,19 +197,48 @@ const sliderImages = (page: Page, index = 0) =>
     .locator('img');
 
 /**
+ * Wait until the content-photo set has settled.
+ *
+ * During a page's first paint the set can legitimately change once (a failed
+ * fixture image is replaced by its fallback tile, for example). The loop below
+ * reads one index at a time, so it needs a count that is no longer moving:
+ * poll until two consecutive reads agree and the set is non-empty. The caller
+ * re-checks the count after the loop so a late change cannot make a stale
+ * index pass unnoticed.
+ */
+async function settleContentImages(page: Page) {
+  const images = page.locator('main img[data-protected-image]');
+  let previous = -1;
+
+  await expect
+    .poll(
+      async () => {
+        const count = await images.count();
+        const settled = count > 0 && count === previous;
+        previous = count;
+        return settled;
+      },
+      { message: 'content images should reach a stable, non-empty count' }
+    )
+    .toBe(true);
+
+  return previous;
+}
+
+/**
  * Every content photo on the page must decode off the main thread, and only
  * the LCP image(s) may be eager/high. `eager` states how many protected photos
  * this page is allowed to promote (0 on home, whose LCP is the text hero, 1 on
  * a category or machine page, 2 for a before/after comparison).
  */
 async function expectContentImages(page: Page, eager: number) {
-  const images = page.locator('main img[data-protected-image]');
-  const count = await images.count();
-  expect(count).toBeGreaterThan(0);
+  const count = await settleContentImages(page);
 
   let eagerCount = 0;
   for (let index = 0; index < count; index += 1) {
-    const image = images.nth(index);
+    // Re-resolve the locator on every read rather than holding on to an index
+    // that may have belonged to an earlier version of the page.
+    const image = page.locator('main img[data-protected-image]').nth(index);
     await expect(image).toHaveAttribute('decoding', 'async');
     const loading = await image.getAttribute('loading');
     if (loading === 'eager') {
@@ -201,6 +251,10 @@ async function expectContentImages(page: Page, eager: number) {
   }
 
   expect(eagerCount).toBe(eager);
+  // The set must be the same one that was counted and inspected above.
+  await expect(page.locator('main img[data-protected-image]')).toHaveCount(
+    count
+  );
 }
 
 /**
@@ -290,15 +344,7 @@ test('images: the category hero is eager and high priority; cards stay lazy', as
   // guard. Its URL is deliberately synthetic, so serve it locally: otherwise
   // the failed request replaces that card's photo with a fallback tile and the
   // number of images on the page changes while the loop below is reading them.
-  // The rule under test is the loading attributes, not reachability of a demo
-  // host.
-  await page.route('https://res.cloudinary.com/**', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'image/svg+xml',
-      body: STUB_IMAGE,
-    })
-  );
+  await stubCloudinaryImages(page);
   await page.goto(`${WEB_URL}/en/categories/${CATEGORY}`);
 
   const hero = page.locator('#category-hero-photo');
@@ -314,7 +360,14 @@ test('images: the category hero is eager and high priority; cards stay lazy', as
 test('images: the gallery hero is eager and high priority; thumbnails stay lazy', async ({
   page,
 }) => {
+  // The fixture category also holds an unrelated machine whose Cloudinary
+  // photo is synthetic; this page links to it as a related card. Serve the host
+  // locally so the card's image does not fail and disappear mid-assertion.
+  await stubCloudinaryImages(page);
   await page.goto(`${WEB_URL}/en/machines/${MACHINE}`);
+  // The gallery is a client component; assert on its hydrated DOM, not the
+  // server markup that can still be replaced.
+  await waitForHydration(page);
   const gallery = page.locator('section[aria-labelledby="gallery-heading"]');
 
   const hero = gallery.locator('img[alt]:not([alt=""])').first();

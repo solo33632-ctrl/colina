@@ -7,6 +7,8 @@ import {
   linePath,
   niceScale,
   previousMuchHigher,
+  smoothAreaPath,
+  smoothLinePath,
 } from '@/lib/insights-chart';
 
 const CHART = {
@@ -50,10 +52,18 @@ export function InsightsLineChart({
   points,
   strings,
   direction,
+  smooth = false,
+  dashedGrid = false,
+  testId = 'insights-traffic-chart',
 }: {
   points: TrafficChartPoint[];
   strings: TrafficChartStrings;
   direction: 'ltr' | 'rtl';
+  /** Stage 6b: the dashboard draws rounded strokes; Insights keeps its polyline. */
+  smooth?: boolean;
+  /** Stage 6b: the dashboard asks for light dashed gridlines. */
+  dashedGrid?: boolean;
+  testId?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const [focused, setFocused] = useState(false);
@@ -93,6 +103,8 @@ export function InsightsLineChart({
     y: y(point.previous),
   }));
   const labelIndex = new Set(labelIndices(points.length));
+  const area = smooth ? smoothAreaPath : areaPath;
+  const line = smooth ? smoothLinePath : linePath;
 
   const show = (index: number) =>
     setActive(Math.min(points.length - 1, Math.max(0, index)));
@@ -124,7 +136,7 @@ export function InsightsLineChart({
     : '';
 
   return (
-    <figure className="min-w-0" dir="ltr" data-testid="insights-traffic-chart">
+    <figure className="min-w-0" dir="ltr" data-testid={testId}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-stone-600">
         <span className="inline-flex items-center gap-2">
           <span
@@ -216,6 +228,7 @@ export function InsightsLineChart({
                 x2={CHART.width - CHART.right}
                 y2={y(tick)}
                 strokeWidth="1"
+                strokeDasharray={dashedGrid && tick > 0 ? '4 6' : undefined}
                 className={
                   tick === 0 ? 'stroke-chart-grid' : 'stroke-chart-grid-muted'
                 }
@@ -233,13 +246,13 @@ export function InsightsLineChart({
 
           {points.length > 1 ? (
             <path
-              d={areaPath(currentPoints, baseline)}
+              d={area(currentPoints, baseline)}
               fill="url(#traffic-area-gradient)"
             />
           ) : null}
           {points.length > 1 ? (
             <path
-              d={linePath(previousPoints)}
+              d={line(previousPoints)}
               fill="none"
               strokeWidth="1.5"
               strokeDasharray="4 4"
@@ -248,7 +261,7 @@ export function InsightsLineChart({
           ) : null}
           {points.length > 1 ? (
             <path
-              d={linePath(currentPoints)}
+              d={line(currentPoints)}
               fill="none"
               strokeWidth="2.5"
               strokeLinejoin="round"

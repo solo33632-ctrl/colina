@@ -17,6 +17,7 @@ export function MetricCard({
   caption,
   icon,
   tone = 'neutral',
+  variant = 'card',
   testId,
 }: {
   label: string;
@@ -25,6 +26,11 @@ export function MetricCard({
   caption?: ReactNode;
   icon?: ReactNode;
   tone?: 'neutral' | 'amber' | 'red';
+  /**
+   * `cell` drops the card border/shadow so the metric can live inside a
+   * dashboard's shared KPI card; the default keeps the Insights card look.
+   */
+  variant?: 'card' | 'cell';
   /** Stable hook for the e2e suite, which has to read a count off this tile. */
   testId?: string;
 }) {
@@ -51,9 +57,14 @@ export function MetricCard({
     <div
       data-testid={testId}
       data-tone={tone}
+      data-variant={variant}
       className={[
-        'flex h-full flex-col rounded-card border p-5 shadow-card sm:p-6',
-        styles.card,
+        'flex h-full flex-col',
+        variant === 'cell'
+          ? 'p-5 sm:p-6'
+          : ['rounded-card border p-5 shadow-card sm:p-6', styles.card].join(
+              ' '
+            ),
       ].join(' ')}
     >
       <div className="flex items-start justify-between gap-3">

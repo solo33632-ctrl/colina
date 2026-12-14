@@ -8,6 +8,8 @@ import {
   linePath,
   niceScale,
   previousMuchHigher,
+  smoothAreaPath,
+  smoothLinePath,
 } from './insights-chart';
 
 describe('niceScale', () => {
@@ -79,6 +81,27 @@ describe('linePath / areaPath', () => {
   it('does not fabricate an area from a single point', () => {
     expect(linePath([{ x: 5, y: 5 }])).toBe('M5 5');
     expect(areaPath([{ x: 5, y: 5 }], 10)).toBe('');
+  });
+});
+
+describe('smoothLinePath / smoothAreaPath', () => {
+  it('turns each segment into a horizontal-tangent cubic curve', () => {
+    const points = [
+      { x: 0, y: 10 },
+      { x: 10, y: 5 },
+      { x: 20, y: 0 },
+    ];
+    expect(smoothLinePath(points)).toBe('M0 10 C5 10 5 5 10 5 C15 5 15 0 20 0');
+    expect(smoothAreaPath(points, 20)).toBe(
+      'M0 20 L0 10 C5 10 5 5 10 5 C15 5 15 0 20 0 L20 20 Z'
+    );
+  });
+
+  it('keeps the single-point and empty behaviour of the polyline', () => {
+    expect(smoothLinePath([])).toBe('');
+    expect(smoothLinePath([{ x: 5, y: 5 }])).toBe('M5 5');
+    expect(smoothAreaPath([], 10)).toBe('');
+    expect(smoothAreaPath([{ x: 5, y: 5 }], 10)).toBe('');
   });
 });
 

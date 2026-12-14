@@ -58,6 +58,16 @@ export function formatFullDate(date: Date, locale: AdminLocale): string {
   }).format(date);
 }
 
+/** A full date with weekday and year, e.g. `Thursday, 3 December 2026`. */
+export function formatLongDate(date: Date, locale: AdminLocale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(date);
+}
+
 /** Full date + time for tables and detail cards. */
 export function formatDateTime(date: Date, locale: AdminLocale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {

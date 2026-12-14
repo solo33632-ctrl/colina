@@ -54,7 +54,12 @@ test.describe('admin login', () => {
     const context = await browser.newContext({ storageState: state });
     const page = await context.newPage();
     await page.goto(`${ADMIN_URL}/en`);
-    await expect(page.getByRole('heading', { name: en.brand })).toBeVisible();
+    // Stage 6b: the landing page is now a real dashboard whose h1 is the
+    // greeting; the KPI card proves the dashboard itself rendered.
+    await expect(
+      page.getByRole('heading', { level: 1, name: /^Welcome back, / })
+    ).toBeVisible();
+    await expect(page.getByTestId('dashboard-kpi-requests')).toBeVisible();
     await expect(page).toHaveURL(`${ADMIN_URL}/en`);
     await context.close();
   });

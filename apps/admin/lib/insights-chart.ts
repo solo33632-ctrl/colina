@@ -99,6 +99,46 @@ export function areaPath(points: ChartPoint[], baseline: number): string {
   )} L${round(last.x)} ${round(baseline)} Z`;
 }
 
+/**
+ * A smooth version of {@link linePath}: each segment becomes a cubic curve
+ * whose control points sit halfway between the two x positions, at the two
+ * endpoint y values. That keeps the curve monotone in y — it cannot dip below
+ * the zero baseline or invent a peak between real points — while still
+ * removing the hard corners of a polyline.
+ */
+export function smoothLinePath(points: ChartPoint[]): string {
+  if (points.length === 0) {
+    return '';
+  }
+  const first = points[0];
+  if (points.length === 1) {
+    return `M${round(first.x)} ${round(first.y)}`;
+  }
+
+  let path = `M${round(first.x)} ${round(first.y)}`;
+  for (let index = 1; index < points.length; index += 1) {
+    const previous = points[index - 1];
+    const point = points[index];
+    const middle = round((previous.x + point.x) / 2);
+    path += ` C${middle} ${round(previous.y)} ${middle} ${round(
+      point.y
+    )} ${round(point.x)} ${round(point.y)}`;
+  }
+  return path;
+}
+
+/** The filled area under {@link smoothLinePath}, down to the baseline. */
+export function smoothAreaPath(points: ChartPoint[], baseline: number): string {
+  if (points.length < 2) {
+    return '';
+  }
+  const first = points[0];
+  const last = points[points.length - 1];
+  return `M${round(first.x)} ${round(baseline)} ${smoothLinePath(
+    points
+  ).replace(/^M/, 'L')} L${round(last.x)} ${round(baseline)} Z`;
+}
+
 export type BarLayout = {
   band: number;
   width: number;

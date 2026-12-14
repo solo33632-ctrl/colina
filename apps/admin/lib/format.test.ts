@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatLongDate,
   formatDateTime,
   formatFullDate,
   formatNumber,
@@ -39,6 +40,15 @@ describe('admin formatters', () => {
     expect(short).toContain('3');
     expect(short).toMatch(/[\u0600-\u06ff]/);
     expect(visible(dateTime)).toMatch(/3.*12.*2026/);
+  });
+
+  it('formats the dashboard date with the weekday and year', () => {
+    expect(visible(formatLongDate(DATE, 'en'))).toContain('2026');
+    expect(formatLongDate(DATE, 'en')).toContain('Thursday');
+    const arabic = formatLongDate(DATE, 'ar');
+    expect(arabic).not.toMatch(ARABIC_INDIC);
+    expect(visible(arabic)).toContain('2026');
+    expect(arabic).toMatch(/[\u0600-\u06ff]/);
   });
 
   it('formats a stable clock time', () => {

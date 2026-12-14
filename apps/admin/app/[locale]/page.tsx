@@ -4,14 +4,30 @@ import { hasLocale } from 'next-intl';
 import { notFound, redirect } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Container } from '@colina/ui';
-import { routing } from '@/i18n/routing';
-import { requirePermission } from '@/lib/permissions';
-import { hoursAgo } from '@/lib/format';
-import type { IconName } from '@/components/icons';
+import { Button } from '@/components/ui/button';
+import { DashboardBreakdownCard } from '@/components/dashboard-breakdown';
+import { DashboardDelta } from '@/components/dashboard-delta';
+import { DashboardGauge } from '@/components/dashboard-gauge';
+import { DashboardHeader } from '@/components/dashboard-header';
 import {
-  LatestLeadsPanel,
-  type LatestLead,
-} from '@/components/latest-leads-panel';
+  DashboardKpiCard,
+  type DashboardKpi,
+} from '@/components/dashboard-kpi-card';
+import { DashboardLatestRequests } from '@/components/dashboard-latest-requests';
+import { DashboardTopMachines } from '@/components/dashboard-top-machines';
+import { DashboardTrendCard } from '@/components/dashboard-trend-card';
+import { routing } from '@/i18n/routing';
+import { getPathname } from '@/i18n/navigation';
+import { requirePermission } from '@/lib/permissions';
+import { formatLongDate, formatNumber, hoursAgo } from '@/lib/format';
+import {
+  loadDashboardLatestRequests,
+  loadDashboardPublishing,
+  loadDashboardRequests,
+  loadDashboardTopMachines,
+  loadDashboardTraffic,
+} from '@/lib/dashboard-data';
+import { Icon, type IconName } from '@/components/icons';
 import {
   RecentActivityPanel,
   type ActivityEntry,
@@ -47,6 +63,8 @@ export default async function AdminHomePage() {
   // Only SUPER_ADMIN holds dashboard:read, so the audit panel below is
   // always allowed here; keeping the variable makes that explicit.
   const isSuperAdmin = session.user.role === 'SUPER_ADMIN';
+  const locale = (await getLocale()) as 'ar' | 'en';
+  const now = new Date();
 
   const [
     categoryCount,
@@ -58,9 +76,12 @@ export default async function AdminHomePage() {
     newContactCount,
     newRequestCount,
     unresolvedErrorCount,
-    recentContacts,
-    recentRequests,
     recentActivity,
+    dashboardTraffic,
+    dashboardRequests,
+    publishing,
+    topMachines,
+    latestRequests,
   ] = await Promise.all([
     prisma.machineCategory.count(),
     prisma.machine.count(),
@@ -79,18 +100,6 @@ export default async function AdminHomePage() {
         lastSeenAt: { gte: hoursAgo(24) },
       },
     }),
-    // Merging the newest rows of both lead tables is the leads inbox's
-    // approach. Taking `RECENT_LIMIT` per table first is still exact: a row
-    // that is not among the newest of its own table cannot be among the newest
-    // overall.
-    prisma.contactMessage.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: RECENT_LIMIT,
-    }),
-    prisma.maintenanceRequest.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: RECENT_LIMIT,
-    }),
     isSuperAdmin
       ? prisma.auditLog.findMany({
           orderBy: { createdAt: 'desc' },
@@ -98,26 +107,12 @@ export default async function AdminHomePage() {
           include: { adminUser: { select: { email: true } } },
         })
       : Promise.resolve([]),
+    loadDashboardTraffic(now),
+    loadDashboardRequests(now),
+    loadDashboardPublishing(),
+    loadDashboardTopMachines(locale, now),
+    loadDashboardLatestRequests(RECENT_LIMIT),
   ]);
-
-  const latestLeads: LatestLead[] = [
-    ...recentContacts.map((lead) => ({
-      id: lead.id,
-      kind: 'contact' as const,
-      name: lead.name,
-      status: lead.status,
-      createdAt: lead.createdAt,
-    })),
-    ...recentRequests.map((lead) => ({
-      id: lead.id,
-      kind: 'maintenance' as const,
-      name: lead.name,
-      status: lead.status,
-      createdAt: lead.createdAt,
-    })),
-  ]
-    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, RECENT_LIMIT);
 
   const activity: ActivityEntry[] = recentActivity.map((entry) => ({
     id: entry.id,
@@ -179,28 +174,147 @@ export default async function AdminHomePage() {
     },
   ];
 
+  const newMachineHref = await getPathname({
+    locale,
+    href: '/machines/new',
+  });
+  const newCategoryHref = await getPathname({
+    locale,
+    href: '/categories/new',
+  });
+
+  const kpiIcon = (name: IconName) => (
+    <span
+      aria-hidden="true"
+      className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-100 bg-brand-50 text-brand-700"
+    >
+      <Icon name={name} className="h-5 w-5" />
+    </span>
+  );
+
+  const kpis: DashboardKpi[] = [
+    {
+      key: 'requests',
+      label: t('kpiRequests'),
+      value: formatNumber(dashboardRequests.current, locale),
+      icon: kpiIcon('leads'),
+      delta: (
+        <DashboardDelta
+          current={dashboardRequests.current}
+          previous={dashboardRequests.previous}
+          testId="dashboard-requests-delta"
+        />
+      ),
+      testId: 'dashboard-kpi-requests',
+    },
+    {
+      key: 'views',
+      label: t('kpiPageViews'),
+      value: formatNumber(dashboardTraffic.total, locale),
+      icon: kpiIcon('insights'),
+      delta: (
+        <DashboardDelta
+          current={dashboardTraffic.total}
+          previous={dashboardTraffic.previousTotal}
+          testId="dashboard-views-delta"
+        />
+      ),
+      testId: 'dashboard-kpi-views',
+    },
+    {
+      key: 'machines',
+      label: t('kpiPublishedMachines'),
+      value: formatNumber(publishing.publishedMachines, locale),
+      icon: kpiIcon('machines'),
+      testId: 'dashboard-kpi-machines',
+    },
+    {
+      key: 'categories',
+      label: t('kpiPublishedCategories'),
+      value: formatNumber(publishing.publishedCategories, locale),
+      icon: kpiIcon('categories'),
+      testId: 'dashboard-kpi-categories',
+    },
+  ];
+
+  const displayName = session.user.name?.trim() || session.user.email;
+
   return (
     <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
-        <h1 className="text-2xl font-bold text-stone-900">{t('title')}</h1>
-        <p className="mt-1 text-sm text-stone-600">{t('description')}</p>
+        <DashboardHeader
+          greeting={t('greeting', { name: displayName })}
+          date={formatLongDate(now, locale)}
+          dateTime={now.toISOString().slice(0, 10)}
+          actions={
+            <>
+              <Button href={newMachineHref} size="sm">
+                <Icon name="plus" className="me-1.5 h-4 w-4" />
+                {t('quickNewMachine')}
+              </Button>
+              <Button href={newCategoryHref} size="sm" variant="secondary">
+                <Icon name="plus" className="me-1.5 h-4 w-4" />
+                {t('quickNewCategory')}
+              </Button>
+            </>
+          }
+        />
 
-        <ul className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <li key={stat.href}>
-              <StatCard {...stat} />
-            </li>
-          ))}
-        </ul>
+        <DashboardKpiCard
+          heading={t('overviewHeading')}
+          kpis={kpis}
+          gauge={
+            <DashboardGauge
+              published={publishing.publishedMachines}
+              total={publishing.totalMachines}
+              direction={locale === 'ar' ? 'rtl' : 'ltr'}
+            />
+          }
+        />
 
-        {/* An editor only ever gets the leads panel, so the row is not split in
-            two for them. */}
-        <div
-          className={isSuperAdmin ? 'mt-6 grid gap-4 lg:grid-cols-2' : 'mt-6'}
-        >
-          <LatestLeadsPanel leads={latestLeads} />
-          {isSuperAdmin ? <RecentActivityPanel entries={activity} /> : null}
+        <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <DashboardTrendCard traffic={dashboardTraffic} />
+          <DashboardBreakdownCard
+            requests={dashboardRequests}
+            days={dashboardTraffic.days}
+          />
         </div>
+
+        <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-2">
+          <DashboardTopMachines
+            machines={topMachines}
+            days={dashboardTraffic.days}
+          />
+          <DashboardLatestRequests requests={latestRequests} />
+        </div>
+
+        <section aria-labelledby="dashboard-content-heading" className="mt-10">
+          <div className="max-w-3xl">
+            <h2
+              id="dashboard-content-heading"
+              className="text-xl font-semibold tracking-tight text-stone-900"
+            >
+              {t('contentHeading')}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-stone-500">
+              {t('contentDescription')}
+            </p>
+          </div>
+
+          <ul className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {stats.map((stat) => (
+              <li key={stat.href}>
+                <StatCard {...stat} />
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {isSuperAdmin ? (
+          <div className="mt-6">
+            <RecentActivityPanel entries={activity} />
+          </div>
+        ) : null}
       </Container>
     </main>
   );

@@ -32,7 +32,9 @@
     "closeMenu": "إغلاق قائمة التنقل",
     "newLeads": "{count} جديد",
     "roleSuperAdmin": "مدير عام",
-    "roleEditor": "محرر"
+    "roleEditor": "محرر",
+    "review": "المراجعة",
+    "pendingReview": "{count} بانتظار المراجعة"
   },
   "LanguageSwitcher": {
     "label": "اللغة",
@@ -162,7 +164,8 @@
     "justNow": "الآن",
     "recentActivityHeading": "أحدث النشاطات",
     "recentActivityEmpty": "لا توجد نشاطات مسجلة بعد.",
-    "recentActivityViewAll": "عرض سجل التدقيق"
+    "recentActivityViewAll": "عرض سجل التدقيق",
+    "awaitingReview": "بانتظار المراجعة"
   },
   "Auth": {
     "login": {
@@ -617,6 +620,93 @@
       "selectRow": "تحديد طلب من {name}"
     }
   },
+  "Review": {
+    "heading": "المراجعة",
+    "intro": "آلات وفئات أرسلها المحررون بانتظار قرارك.",
+    "tabsLabel": "قوائم المراجعة",
+    "tabs": {
+      "machines": "الآلات",
+      "categories": "الفئات"
+    },
+    "columns": {
+      "submittedBy": "أرسلها",
+      "lastUpdated": "آخر تحديث",
+      "review": "مراجعة",
+      "status": "الحالة"
+    },
+    "status": "بانتظار المراجعة",
+    "searchLabel": "البحث في العناصر المعلّقة",
+    "searchPlaceholder": "ابحث بالاسم…",
+    "filterByEditor": "تصفية حسب المحرر",
+    "allEditors": "كل المحررين",
+    "clearFilters": "مسح عوامل التصفية",
+    "empty": {
+      "machines": "لا توجد آلات بانتظار المراجعة.",
+      "categories": "لا توجد فئات بانتظار المراجعة."
+    },
+    "noResults": "لا شيء يطابق البحث أو عامل التصفية الحالي.",
+    "success": {
+      "approved": "تم الاعتماد والنشر.",
+      "rejected": "تم الرفض والحذف نهائياً."
+    },
+    "errors": {
+      "notPending": "هذا العنصر لم يعد بانتظار المراجعة. لم يتغير شيء.",
+      "hasMachines": "لا تزال هذه الفئة تحتوي على {count, plural, one {آلة واحدة} other {# آلات}}. ارفض الآلات أو انقلها أولاً.",
+      "actionFailed": "فشل الإجراء. حاول مرة أخرى."
+    },
+    "actions": {
+      "approve": "اعتماد ونشر",
+      "approving": "جارٍ النشر…",
+      "approveTitle": "اعتماد ونشر",
+      "approveMessage": "هل تريد نشر «{name}» الآن؟ سيظهر على الموقع العام.",
+      "reject": "رفض وحذف نهائي",
+      "rejecting": "جارٍ الحذف…",
+      "rejectTitle": "رفض وحذف نهائي",
+      "rejectMessage": "هل تريد رفض «{name}» وحذفه نهائياً؟ لا يمكن التراجع. تبقى ملفات الصور في مكتبة الوسائط لكنها لن تبقى مرتبطة بهذا العنصر.",
+      "edit": "تعديل"
+    },
+    "detail": {
+      "machineIntro": "آلة أرسلها محرر.",
+      "categoryIntro": "فئة أرسلها محرر.",
+      "sectionDetails": "التفاصيل",
+      "slug": "المعرّف",
+      "category": "الفئة",
+      "datasheet": "ملف البيانات",
+      "noDatasheet": "لا يوجد ملف بيانات",
+      "featured": "مميّزة",
+      "yes": "نعم",
+      "no": "لا",
+      "machineCount": "الآلات في هذه الفئة",
+      "createdBy": "أنشأها",
+      "createdAt": "تاريخ الإنشاء",
+      "lastEditedBy": "آخر من عدّلها",
+      "lastEditedAt": "آخر تعديل",
+      "neverEdited": "لا تعديلات منذ الإرسال",
+      "relatedMachines": "آلات مرتبطة",
+      "images": "الصور",
+      "imagesCount": "{count, plural, one {صورة واحدة} other {# صور}}",
+      "noImages": "لم تُرسل أي صور.",
+      "imageAlt": "الصورة {number} من {name}",
+      "openImage": "فتح بالحجم الكامل",
+      "arContent": "المحتوى العربي",
+      "enContent": "المحتوى الإنجليزي",
+      "name": "الاسم",
+      "shortDescription": "الوصف القصير",
+      "description": "الوصف الكامل",
+      "specs": "المواصفات",
+      "coverImage": "صورة الغلاف",
+      "noCoverImage": "لم تُرسل صورة غلاف.",
+      "draftCategoryTitle": "الفئة لا تزال مسودة",
+      "draftCategoryWarning": "ستبقى هذه الآلة مخفية حتى تُنشر فئتها.",
+      "reviewCategory": "مراجعة الفئة",
+      "blockedTitle": "لا يمكن رفض هذه الفئة بعد",
+      "blockedBody": "لا تزال هذه الفئة تحتوي على {count, plural, one {آلة واحدة} other {# آلات}}. ارفض الآلات أو انقلها أولاً.",
+      "reviewPendingMachines": "مراجعة الآلات المعلّقة في هذه الفئة",
+      "reviewCategoryMachines": "فتح آلات هذه الفئة",
+      "visibility": "الظهور الحالي",
+      "imageNumber": "الصورة {number}"
+    }
+  },
   "Insights": {
     "heading": "رؤى",
     "intro": "زيارات الزوار والطلبات المحظورة أو المرفوضة خلال الفترة المختارة، من عدادات الموقع نفسها. لا تُستخدم أي أدوات تحليلات خارجية.",
@@ -918,7 +1008,11 @@
       "errorResolve": "وُضعت علامة محلول على خطأ",
       "errorReopen": "أُعيد فتح خطأ",
       "errorDelete": "حُذف سجل خطأ",
-      "errorClearResolved": "مُسحت الأخطاء المحلولة"
+      "errorClearResolved": "مُسحت الأخطاء المحلولة",
+      "machineApprove": "اعتُمدت ونُشرت آلة {name}",
+      "machineReject": "رُفضت وحُذفت آلة {name}",
+      "categoryApprove": "اعتُمدت ونُشرت فئة {name}",
+      "categoryReject": "رُفضت وحُذفت فئة {name}"
     },
     "detailsSummary": "التفاصيل",
     "changesSummary": "التغييرات ({count})",

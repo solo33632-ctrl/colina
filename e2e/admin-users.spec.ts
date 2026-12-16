@@ -294,7 +294,9 @@ test.describe.serial('admin accounts, activity and deletion', () => {
 
     const activity = page.getByTestId('user-activity-entry');
     await expect(activity).toHaveCount(2);
-    await expect(page.getByRole('link', { name: 'View' })).toHaveCount(2);
+    await expect(
+      page.getByRole('link', { name: 'View', exact: true })
+    ).toHaveCount(2);
     await expect(page.getByText('No longer exists')).toHaveCount(0);
 
     await context.close();

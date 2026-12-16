@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { prisma } from '@colina/db';
 import { getTranslations } from 'next-intl/server';
 import { getVerifiedAdminSession } from '@/lib/admin-action';
+import { countAwaitingReview } from '@/lib/awaiting-review';
 import { sidebarGroups } from '@/lib/sidebar';
 import { AdminFooter } from './footer';
 import { AdminSidebar } from './sidebar';
@@ -28,19 +29,25 @@ export async function AdminAppShell({ children }: { children: ReactNode }) {
   // editor's shell does not query it at all. A plain count: no rows are read,
   // and the shell is dynamic (the session is read from a cookie) so it
   // refreshes per request.
-  const newLeadCount =
+  //
+  // Stage 5c: the Review badge is the same idea over the pending-review
+  // predicate (editor-created drafts of machines and categories).
+  const [newLeadCount, pendingReviewCount] = await Promise.all([
     session.user.role === 'SUPER_ADMIN'
-      ? (
-          await Promise.all([
-            prisma.contactMessage.count({ where: { status: 'NEW' } }),
-            prisma.maintenanceRequest.count({ where: { status: 'NEW' } }),
-          ])
-        ).reduce((total, count) => total + count, 0)
-      : 0;
+      ? Promise.all([
+          prisma.contactMessage.count({ where: { status: 'NEW' } }),
+          prisma.maintenanceRequest.count({ where: { status: 'NEW' } }),
+        ]).then((counts) => counts.reduce((total, count) => total + count, 0))
+      : Promise.resolve(0),
+    session.user.role === 'SUPER_ADMIN'
+      ? countAwaitingReview().then((counts) => counts.total)
+      : Promise.resolve(0),
+  ]);
 
   const groups = sidebarGroups({
     role: session.user.role,
     newLeadCount,
+    pendingReviewCount,
     t,
   });
 

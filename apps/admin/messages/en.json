@@ -32,7 +32,9 @@
     "closeMenu": "Close navigation menu",
     "newLeads": "{count} new",
     "roleSuperAdmin": "Super admin",
-    "roleEditor": "Editor"
+    "roleEditor": "Editor",
+    "review": "Review",
+    "pendingReview": "{count} pending review"
   },
   "LanguageSwitcher": {
     "label": "Language",
@@ -162,7 +164,8 @@
     "justNow": "Just now",
     "recentActivityHeading": "Recent activity",
     "recentActivityEmpty": "No activity recorded yet.",
-    "recentActivityViewAll": "View audit log"
+    "recentActivityViewAll": "View audit log",
+    "awaitingReview": "Awaiting review"
   },
   "Auth": {
     "login": {
@@ -617,6 +620,93 @@
       "selectRow": "Select request from {name}"
     }
   },
+  "Review": {
+    "heading": "Review",
+    "intro": "Machines and categories submitted by editors, waiting for your decision.",
+    "tabsLabel": "Review queues",
+    "tabs": {
+      "machines": "Machines",
+      "categories": "Categories"
+    },
+    "columns": {
+      "submittedBy": "Submitted by",
+      "lastUpdated": "Last updated",
+      "review": "Review",
+      "status": "Status"
+    },
+    "status": "Awaiting review",
+    "searchLabel": "Search pending items",
+    "searchPlaceholder": "Search by name…",
+    "filterByEditor": "Filter by editor",
+    "allEditors": "All editors",
+    "clearFilters": "Clear filters",
+    "empty": {
+      "machines": "No machines are waiting for review.",
+      "categories": "No categories are waiting for review."
+    },
+    "noResults": "Nothing matches the current search or filter.",
+    "success": {
+      "approved": "Approved and published.",
+      "rejected": "Rejected and deleted permanently."
+    },
+    "errors": {
+      "notPending": "This item is no longer awaiting review. Nothing was changed.",
+      "hasMachines": "This category still contains {count, plural, one {# machine} other {# machines}}. Reject or move them first.",
+      "actionFailed": "The action failed. Try again."
+    },
+    "actions": {
+      "approve": "Approve and publish",
+      "approving": "Publishing…",
+      "approveTitle": "Approve and publish",
+      "approveMessage": "Publish “{name}” now? It will appear on the public site.",
+      "reject": "Reject and delete permanently",
+      "rejecting": "Deleting…",
+      "rejectTitle": "Reject and delete permanently",
+      "rejectMessage": "Reject “{name}” and delete it permanently? This cannot be undone. Image files stay in the media library but are no longer linked to this item.",
+      "edit": "Edit"
+    },
+    "detail": {
+      "machineIntro": "Machine submitted by an editor.",
+      "categoryIntro": "Category submitted by an editor.",
+      "sectionDetails": "Details",
+      "slug": "Slug",
+      "category": "Category",
+      "datasheet": "Datasheet",
+      "noDatasheet": "No datasheet",
+      "featured": "Featured",
+      "yes": "Yes",
+      "no": "No",
+      "machineCount": "Machines in this category",
+      "createdBy": "Created by",
+      "createdAt": "Created",
+      "lastEditedBy": "Last edited by",
+      "lastEditedAt": "Last edited",
+      "neverEdited": "No edits since submission",
+      "relatedMachines": "Related machines",
+      "images": "Images",
+      "imagesCount": "{count, plural, one {# image} other {# images}}",
+      "noImages": "No images were submitted.",
+      "imageAlt": "Image {number} of {name}",
+      "openImage": "Open full size",
+      "arContent": "Arabic content",
+      "enContent": "English content",
+      "name": "Name",
+      "shortDescription": "Short description",
+      "description": "Full description",
+      "specs": "Specs",
+      "coverImage": "Cover image",
+      "noCoverImage": "No cover image was submitted.",
+      "draftCategoryTitle": "Category is still a draft",
+      "draftCategoryWarning": "This machine will stay hidden until its category is published.",
+      "reviewCategory": "Review the category",
+      "blockedTitle": "This category cannot be rejected yet",
+      "blockedBody": "This category still contains {count, plural, one {# machine} other {# machines}}. Reject or move them first.",
+      "reviewPendingMachines": "Review pending machines in this category",
+      "reviewCategoryMachines": "Open machines in this category",
+      "visibility": "Current visibility",
+      "imageNumber": "Image {number}"
+    }
+  },
   "Insights": {
     "heading": "Insights",
     "intro": "Visitor traffic and blocked or rejected requests for the selected period, from the site's own first-party counters. No third-party analytics are involved.",
@@ -918,7 +1008,11 @@
       "errorResolve": "Marked an error resolved",
       "errorReopen": "Reopened an error",
       "errorDelete": "Deleted an error log entry",
-      "errorClearResolved": "Cleared resolved errors"
+      "errorClearResolved": "Cleared resolved errors",
+      "machineApprove": "Approved and published machine {name}",
+      "machineReject": "Rejected and deleted machine {name}",
+      "categoryApprove": "Approved and published category {name}",
+      "categoryReject": "Rejected and deleted category {name}"
     },
     "detailsSummary": "Details",
     "changesSummary": "Changes ({count})",

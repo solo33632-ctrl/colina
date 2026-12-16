@@ -90,7 +90,9 @@ export function SidebarNav({
                     <span className="truncate">{item.label}</span>
                     {item.badge ? (
                       <span
-                        title={t('newLeads', { count: item.badge })}
+                        title={t(item.badgeTitleKey ?? 'newLeads', {
+                          count: item.badge,
+                        })}
                         className={[
                           'ms-auto rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums',
                           active

@@ -27,6 +27,7 @@ export type SidebarLabelKey =
   | 'news'
   | 'agents'
   | 'leads'
+  | 'review'
   | 'auditLog'
   | 'insights'
   | 'users'
@@ -37,8 +38,10 @@ export type SidebarItem = {
   href: string;
   label: string;
   icon: IconName;
-  /** Rendered as a small badge; only set for the leads inbox. */
+  /** Rendered as a small badge; set for the review queue and the leads inbox. */
   badge?: number;
+  /** Which Nav string titles the badge, e.g. "3 pending review". */
+  badgeTitleKey?: 'newLeads' | 'pendingReview';
 };
 
 export type SidebarGroup = {
@@ -52,9 +55,10 @@ type SidebarLabels = (key: SidebarLabelKey) => string;
 export function sidebarGroups(options: {
   role: AdminRole;
   newLeadCount: number;
+  pendingReviewCount: number;
   t: SidebarLabels;
 }): SidebarGroup[] {
-  const { role, newLeadCount, t } = options;
+  const { role, newLeadCount, pendingReviewCount, t } = options;
 
   // Stage 4a: an editor manages machines and machine categories and nothing
   // else. Showing only those two entries is a convenience; every page and
@@ -126,11 +130,21 @@ export function sidebarGroups(options: {
       label: t('groupInbox'),
       items: [
         {
+          href: '/review',
+          label: t('review'),
+          icon: 'check',
+          // Stage 5c: the owner's queue for editor submissions. Editors never
+          // reach this branch, and the page/actions re-check the capability.
+          badge: pendingReviewCount,
+          badgeTitleKey: 'pendingReview',
+        },
+        {
           href: '/leads',
           label: t('leads'),
           icon: 'leads',
           // Both lead tables feed the same inbox page, so the badge is the sum.
           badge: newLeadCount,
+          badgeTitleKey: 'newLeads',
         },
       ],
     },

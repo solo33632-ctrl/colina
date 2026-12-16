@@ -19,6 +19,7 @@ import { DashboardTrendCard } from '@/components/dashboard-trend-card';
 import { routing } from '@/i18n/routing';
 import { getPathname } from '@/i18n/navigation';
 import { requirePermission } from '@/lib/permissions';
+import { countAwaitingReview } from '@/lib/awaiting-review';
 import { formatLongDate, formatNumber, hoursAgo } from '@/lib/format';
 import {
   loadDashboardLatestRequests,
@@ -82,6 +83,7 @@ export default async function AdminHomePage() {
     publishing,
     topMachines,
     latestRequests,
+    pendingReview,
   ] = await Promise.all([
     prisma.machineCategory.count(),
     prisma.machine.count(),
@@ -112,6 +114,7 @@ export default async function AdminHomePage() {
     loadDashboardPublishing(),
     loadDashboardTopMachines(locale, now),
     loadDashboardLatestRequests(RECENT_LIMIT),
+    countAwaitingReview(),
   ]);
 
   const activity: ActivityEntry[] = recentActivity.map((entry) => ({
@@ -123,7 +126,7 @@ export default async function AdminHomePage() {
     adminEmail: entry.adminUser?.email ?? null,
   }));
 
-  // New leads first: it is the only tile with a queue behind it.
+  // New leads and pending review are the two tiles with a queue behind them.
   const stats: {
     href: string;
     label: string;
@@ -131,6 +134,14 @@ export default async function AdminHomePage() {
     icon: IconName;
     highlighted?: boolean;
   }[] = [
+    {
+      // Stage 5c: editor submissions waiting for the owner's decision.
+      href: '/review',
+      label: t('awaitingReview'),
+      count: pendingReview.total,
+      icon: 'check',
+      highlighted: pendingReview.total > 0,
+    },
     {
       // The leads inbox already reads `?status=`, so the tile can drop the
       // operator straight onto the untouched queue.

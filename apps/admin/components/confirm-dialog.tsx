@@ -4,7 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 import type { MouseEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { trapDialogTab } from './dialog-focus';
-import { Icon } from './icons';
+import { Icon, type IconName } from './icons';
 
 // Confirmation dialog for destructive actions, built on the native
 // `<dialog>` element: no dependency, and the platform already does the parts
@@ -28,6 +28,8 @@ export function ConfirmDialog({
   busy = false,
   busyLabel,
   error,
+  icon = 'trash',
+  tone = 'danger',
   onConfirm,
   onClose,
 }: {
@@ -41,6 +43,10 @@ export function ConfirmDialog({
   busyLabel?: string;
   /** Failure to report inside the dialog, e.g. a blocked delete. */
   error?: string | null;
+  /** Glyph in the leading tile; the default is the destructive trash. */
+  icon?: IconName;
+  /** The leading tile's palette; approvals use the brand tone. */
+  tone?: 'danger' | 'brand';
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -116,8 +122,15 @@ export function ConfirmDialog({
       {open ? (
         <>
           <div className="flex items-start gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700">
-              <Icon name="trash" className="h-5 w-5" />
+            <span
+              className={[
+                'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                tone === 'brand'
+                  ? 'bg-brand-50 text-brand-700'
+                  : 'bg-red-50 text-red-700',
+              ].join(' ')}
+            >
+              <Icon name={icon} className="h-5 w-5" />
             </span>
             <h2 id={titleId} className="pt-1 text-lg font-semibold">
               {title}

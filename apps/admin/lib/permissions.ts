@@ -16,6 +16,10 @@ export const CAPABILITIES = [
   'machines:write',
   'categories:write',
   'uploads:machine-media',
+  // Stage 5c: the owner's review queue for editor-submitted machines and
+  // categories. SUPER_ADMIN only, so an editor can never approve or reject
+  // its own submissions.
+  'review:manage',
   // Media contexts outside machines/categories. Full admin only, so an
   // editor cannot repurpose the upload action for news/partners/etc. even if
   // it guesses a valid target.

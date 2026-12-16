@@ -111,6 +111,8 @@ export type OwnedCategoryFixture = {
   nameAr: string;
   createdById: string | null;
   image?: string | null;
+  /** Stage 5c: editor-created rows are drafts until the owner reviews them. */
+  isPublished?: boolean;
 };
 
 /** Creates a category with an explicit owner (`null` = pre-Stage-4a row). */
@@ -124,6 +126,7 @@ export function createOwnedCategory(fixture: OwnedCategoryFixture): string {
         descriptionEn: 'Fixture category.',
         descriptionAr: 'فئة اختبار.',
         image: ${JSON.stringify(fixture.image ?? null)},
+        isPublished: ${fixture.isPublished ?? true},
         createdById: ${JSON.stringify(fixture.createdById)},
       },
       select: { id: true },
@@ -144,6 +147,9 @@ export type OwnedMachineFixture = {
   createdById: string | null;
   images?: { url: string; position: number }[];
   datasheetUrl?: string | null;
+  /** Stage 5c: editor-created rows are drafts until the owner reviews them. */
+  isPublished?: boolean;
+  featured?: boolean;
 };
 
 /** Creates a machine with an explicit owner, optionally with gallery rows. */
@@ -166,6 +172,8 @@ export function createOwnedMachine(fixture: OwnedMachineFixture): string {
         specsAr: 'مواصفات الاختبار.',
         datasheetUrl: ${JSON.stringify(fixture.datasheetUrl ?? null)},
         categoryId: category.id,
+        isPublished: ${fixture.isPublished ?? true},
+        featured: ${fixture.featured ?? false},
         createdById: ${JSON.stringify(fixture.createdById)},
         images: {
           create: ${JSON.stringify(fixture.images ?? [])},

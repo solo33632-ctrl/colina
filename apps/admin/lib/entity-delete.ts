@@ -6,6 +6,7 @@ import {
   MACHINE_AUDIT_SPEC,
 } from './audit-changes';
 import { auditActor } from './audit-actor';
+import { isAwaitingReview } from './awaiting-review';
 import { canModifyEntity } from './permissions';
 
 /**
@@ -20,25 +21,42 @@ export type Transaction = Prisma.TransactionClient;
 
 export type DeleteMachineOutcome =
   | { ok: true; slug: string; categorySlug: string }
-  | { ok: false; error: 'not_found' };
+  | { ok: false; error: 'not_found' }
+  | { ok: false; error: 'not_pending' };
+
+export type DeleteMachineOptions = {
+  /** Stage 5c: reject only succeeds while the row is still awaiting review. */
+  requirePending?: boolean;
+  /** Stage 5c: the audit code a review rejection writes. */
+  auditAction?: 'MACHINE_DELETE' | 'MACHINE_REJECT';
+};
 
 export async function deleteMachineInTransaction(
   tx: Transaction,
   id: string,
-  session: AdminSession
+  session: AdminSession,
+  options: DeleteMachineOptions = {}
 ): Promise<DeleteMachineOutcome> {
   const existing = await tx.machine.findUnique({
     where: { id },
     select: {
       createdById: true,
+      isPublished: true,
       nameAr: true,
       nameEn: true,
       slug: true,
+      createdBy: { select: { role: true } },
       category: { select: { slug: true } },
     },
   });
   if (!existing) {
     return { ok: false, error: 'not_found' };
+  }
+  // A review rejection must never delete a row that stopped being pending
+  // between the page render and the confirm click (published, edited by a
+  // full admin, or otherwise no longer an editor submission).
+  if (options.requirePending && !isAwaitingReview(existing)) {
+    return { ok: false, error: 'not_pending' };
   }
   // A guessed id must behave exactly like a missing row. EDITOR only modifies
   // machines it created; null creator means full-admin only.
@@ -52,7 +70,7 @@ export async function deleteMachineInTransaction(
   await tx.auditLog.create({
     data: {
       ...auditActor(session),
-      action: 'MACHINE_DELETE',
+      action: options.auditAction ?? 'MACHINE_DELETE',
       entity: `Machine:${existing.slug}`,
       details: buildSnapshot(existing, MACHINE_AUDIT_SPEC, 'delete'),
     },
@@ -67,19 +85,34 @@ export async function deleteMachineInTransaction(
 export type DeleteCategoryOutcome =
   | { ok: true; slug: string }
   | { ok: false; error: 'not_found' }
+  | { ok: false; error: 'not_pending' }
   | { ok: false; error: 'has_machines'; machineCount: number };
+
+export type DeleteCategoryOptions = {
+  /** Stage 5c: reject only succeeds while the row is still awaiting review. */
+  requirePending?: boolean;
+  /** Stage 5c: the audit code a review rejection writes. */
+  auditAction?: 'CATEGORY_DELETE' | 'CATEGORY_REJECT';
+};
 
 export async function deleteCategoryInTransaction(
   tx: Transaction,
   id: string,
-  session: AdminSession
+  session: AdminSession,
+  options: DeleteCategoryOptions = {}
 ): Promise<DeleteCategoryOutcome> {
   const existing = await tx.machineCategory.findUnique({
     where: { id },
-    include: { _count: { select: { machines: true } } },
+    include: {
+      _count: { select: { machines: true } },
+      createdBy: { select: { role: true } },
+    },
   });
   if (!existing) {
     return { ok: false, error: 'not_found' };
+  }
+  if (options.requirePending && !isAwaitingReview(existing)) {
+    return { ok: false, error: 'not_pending' };
   }
   // Ownership of the category is a separate question from the machines it
   // holds: an editor may only delete a category it created, and even then the
@@ -99,7 +132,7 @@ export async function deleteCategoryInTransaction(
   await tx.auditLog.create({
     data: {
       ...auditActor(session),
-      action: 'CATEGORY_DELETE',
+      action: options.auditAction ?? 'CATEGORY_DELETE',
       entity: `MachineCategory:${existing.slug}`,
       details: buildSnapshot(existing, CATEGORY_AUDIT_SPEC, 'delete'),
     },

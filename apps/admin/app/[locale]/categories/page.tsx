@@ -15,6 +15,7 @@ import {
   PublishStatusBadge,
 } from '@/components/publish-status-badge';
 import { SaveBanner } from '@/components/save-banner';
+import { AWAITING_REVIEW, awaitingReviewWhere } from '@/lib/awaiting-review';
 import { sectionMetadata } from '@/lib/metadata';
 import { guardPage } from '@/lib/page-guard';
 
@@ -28,9 +29,8 @@ export async function generateMetadata({
 }
 
 // Stage 4e: the one extra list filter — an unpublished row created by an
-// EDITOR, exactly as the brief defines "Awaiting review".
-const AWAITING_REVIEW = 'awaiting-review';
-
+// EDITOR, exactly as the brief defines "Awaiting review". Stage 5c moved the
+// predicate to `lib/awaiting-review.ts` so the Review queue shares it.
 type Props = {
   searchParams: Promise<{ q?: string; status?: string; saved?: string }>;
 };
@@ -53,9 +53,7 @@ export default async function CategoriesPage({ searchParams }: Props) {
         ? { createdById: session.user.id }
         : {}),
       // Stage 4e: draft-only rows from editors, filtered in SQL.
-      ...(awaitingReview
-        ? { isPublished: false, createdBy: { role: 'EDITOR' as const } }
-        : {}),
+      ...(awaitingReview ? awaitingReviewWhere : {}),
       ...(isFiltered && query.length > 0
         ? {
             OR: [

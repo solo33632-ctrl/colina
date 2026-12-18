@@ -4,17 +4,20 @@ import argon2 from 'argon2';
 import { prisma } from '@colina/db';
 import { getTranslations } from 'next-intl/server';
 import { after } from 'next/server';
-import type { ActionResult } from '../admin-action';
+import type { AdminSession, ActionResult } from '../admin-action';
 import { auditActor } from '../audit-actor';
 import {
   ADMIN_USER_AUDIT_SPEC,
+  buildChanges,
   buildSnapshot,
+  IMAGE_REMOVAL_AUDIT_SPEC,
   type AuditDetails,
 } from '../audit-changes';
 import { adminDeleteBlock } from '../admin-users';
 import {
   deleteCategoryInTransaction,
   deleteMachineInTransaction,
+  type Transaction,
 } from '../entity-delete';
 import { requirePermission } from '../permissions';
 import { revalidateWebPaths } from '../revalidate-web';
@@ -22,6 +25,7 @@ import {
   adminUserCreateSchema,
   adminUserDeleteSchema,
   adminUserPasswordResetSchema,
+  type UserContentPlan,
 } from '../schemas';
 import { adminUserMessages } from './validation-messages';
 
@@ -198,9 +202,242 @@ export type DeleteAdminUserResult = {
   removedAuditRows: number;
   deletedMachines: number;
   deletedCategories: number;
+  /** Images unlinked from kept machines/categories (files are never removed). */
+  removedImages: number;
   /** Categories kept because they still hold another owner's machines. */
   blockedCategories: DeletedCategorySummary[];
 };
+
+type ContentPlanErrorCode = 'plan_changed' | 'category_has_kept_machines';
+
+/** Aborts the deletion transaction with a result code the UI can explain. */
+class ContentPlanError extends Error {
+  readonly code: ContentPlanErrorCode;
+
+  constructor(code: ContentPlanErrorCode) {
+    super(code);
+    this.name = 'ContentPlanError';
+    this.code = code;
+  }
+}
+
+function planHasChanges(plan: UserContentPlan | undefined): boolean {
+  return Boolean(
+    plan &&
+      (plan.deleteMachineIds.length > 0 ||
+        plan.deleteCategoryIds.length > 0 ||
+        plan.removeMachineImages.length > 0 ||
+        plan.removeCategoryImages.length > 0)
+  );
+}
+
+function imageCountAudit(
+  row: { nameEn: string; nameAr: string },
+  before: number,
+  after: number
+): AuditDetails {
+  return buildChanges(
+    { nameEn: row.nameEn, nameAr: row.nameAr, images: before },
+    { nameEn: row.nameEn, nameAr: row.nameAr, images: after },
+    IMAGE_REMOVAL_AUDIT_SPEC
+  );
+}
+
+/**
+ * Stages 5d's item-by-item plan. Everything is re-checked against the current
+ * rows inside the caller's transaction before any write, so stale ids, rows
+ * that changed owner and images that do not belong to the chosen machine all
+ * abort the whole account deletion.
+ */
+async function applyUserContentPlan(
+  tx: Transaction,
+  options: {
+    targetId: string;
+    plan: UserContentPlan;
+    session: AdminSession;
+  }
+): Promise<{
+  publicPaths: string[];
+  deletedMachines: number;
+  deletedCategories: number;
+  removedImages: number;
+}> {
+  const { targetId, plan, session } = options;
+  const deleteMachines = new Set(plan.deleteMachineIds);
+
+  const machineIds = [
+    ...new Set([
+      ...plan.deleteMachineIds,
+      ...plan.removeMachineImages.map((group) => group.machineId),
+    ]),
+  ];
+  const categoryIds = [
+    ...new Set([...plan.deleteCategoryIds, ...plan.removeCategoryImages]),
+  ];
+
+  const machines =
+    machineIds.length > 0
+      ? await tx.machine.findMany({
+          where: { id: { in: machineIds } },
+          select: {
+            id: true,
+            nameEn: true,
+            nameAr: true,
+            slug: true,
+            createdById: true,
+            images: { select: { id: true } },
+          },
+        })
+      : [];
+  const categories =
+    categoryIds.length > 0
+      ? await tx.machineCategory.findMany({
+          where: { id: { in: categoryIds } },
+          select: {
+            id: true,
+            nameEn: true,
+            nameAr: true,
+            slug: true,
+            createdById: true,
+            image: true,
+            machines: { select: { id: true } },
+          },
+        })
+      : [];
+
+  if (machines.length !== machineIds.length) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (categories.length !== categoryIds.length) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (machines.some((row) => row.createdById !== targetId)) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (categories.some((row) => row.createdById !== targetId)) {
+    throw new ContentPlanError('plan_changed');
+  }
+
+  const machineById = new Map(machines.map((row) => [row.id, row]));
+  const categoryById = new Map(categories.map((row) => [row.id, row]));
+
+  for (const group of plan.removeMachineImages) {
+    const machine = machineById.get(group.machineId);
+    if (!machine) {
+      throw new ContentPlanError('plan_changed');
+    }
+    const machineImageIds = new Set(machine.images.map((image) => image.id));
+    if (group.imageIds.some((id) => !machineImageIds.has(id))) {
+      throw new ContentPlanError('plan_changed');
+    }
+  }
+  for (const categoryId of plan.removeCategoryImages) {
+    const category = categoryById.get(categoryId);
+    if (!category || category.image === null) {
+      throw new ContentPlanError('plan_changed');
+    }
+  }
+  for (const categoryId of plan.deleteCategoryIds) {
+    const category = categoryById.get(categoryId);
+    if (!category) {
+      throw new ContentPlanError('plan_changed');
+    }
+    // Deleting a category is only allowed when every machine still inside it
+    // is deleted in the same plan — kept machines and other owners' machines
+    // both block it.
+    if (category.machines.some((machine) => !deleteMachines.has(machine.id))) {
+      throw new ContentPlanError('category_has_kept_machines');
+    }
+  }
+
+  const publicPaths: string[] = [];
+  let deletedMachines = 0;
+  let deletedCategories = 0;
+  let removedImages = 0;
+
+  // Unlink selected images from kept machines. The files stay in Cloudinary;
+  // only the join rows go.
+  for (const group of plan.removeMachineImages) {
+    const machine = machineById.get(group.machineId);
+    if (!machine) {
+      throw new ContentPlanError('plan_changed');
+    }
+    const deleted = await tx.machineImage.deleteMany({
+      where: { machineId: group.machineId, id: { in: group.imageIds } },
+    });
+    if (deleted.count !== group.imageIds.length) {
+      throw new ContentPlanError('plan_changed');
+    }
+    removedImages += deleted.count;
+    await tx.auditLog.create({
+      data: {
+        ...auditActor(session),
+        action: 'MACHINE_IMAGE_REMOVE',
+        entity: `Machine:${machine.slug}`,
+        details: imageCountAudit(
+          machine,
+          machine.images.length,
+          machine.images.length - deleted.count
+        ),
+      },
+    });
+    publicPaths.push('/', `/machines/${machine.slug}`);
+  }
+
+  // Unlink the single image from kept categories.
+  for (const categoryId of plan.removeCategoryImages) {
+    const category = categoryById.get(categoryId);
+    if (!category) {
+      throw new ContentPlanError('plan_changed');
+    }
+    const updated = await tx.machineCategory.updateMany({
+      where: { id: categoryId, createdById: targetId, image: { not: null } },
+      data: { image: null },
+    });
+    if (updated.count !== 1) {
+      throw new ContentPlanError('plan_changed');
+    }
+    removedImages += 1;
+    await tx.auditLog.create({
+      data: {
+        ...auditActor(session),
+        action: 'CATEGORY_IMAGE_REMOVE',
+        entity: `MachineCategory:${category.slug}`,
+        details: imageCountAudit(category, 1, 0),
+      },
+    });
+    publicPaths.push('/', '/categories', `/categories/${category.slug}`);
+  }
+
+  // Whole-item deletions reuse the shared helpers (ownership guard, FK rules,
+  // MACHINE_DELETE / CATEGORY_DELETE audit snapshots).
+  for (const machineId of plan.deleteMachineIds) {
+    const deleted = await deleteMachineInTransaction(tx, machineId, session);
+    if (!deleted.ok) {
+      throw new ContentPlanError('plan_changed');
+    }
+    deletedMachines += 1;
+    publicPaths.push(
+      '/',
+      `/categories/${deleted.categorySlug}`,
+      `/machines/${deleted.slug}`
+    );
+  }
+  for (const categoryId of plan.deleteCategoryIds) {
+    const deleted = await deleteCategoryInTransaction(tx, categoryId, session);
+    if (!deleted.ok) {
+      throw new ContentPlanError(
+        deleted.error === 'has_machines'
+          ? 'category_has_kept_machines'
+          : 'plan_changed'
+      );
+    }
+    deletedCategories += 1;
+    publicPaths.push('/', '/categories', `/categories/${deleted.slug}`);
+  }
+
+  return { publicPaths, deletedMachines, deletedCategories, removedImages };
+}
 
 export async function deleteAdminUser(
   input: unknown
@@ -238,7 +475,9 @@ export async function deleteAdminUser(
   }
 
   const needsEmail =
-    parsed.data.mode === 'account_and_audit' || parsed.data.deleteContent;
+    parsed.data.mode === 'account_and_audit' ||
+    parsed.data.deleteContent ||
+    planHasChanges(parsed.data.content);
   if (needsEmail && parsed.data.confirmEmail !== target.email) {
     return { ok: false, error: 'email_mismatch' };
   }
@@ -268,9 +507,22 @@ export async function deleteAdminUser(
       const publicPaths: string[] = [];
       let deletedMachines = 0;
       let deletedCategories = 0;
+      let removedImages = 0;
       const blockedCategories: DeletedCategorySummary[] = [];
 
-      if (parsed.data.deleteContent) {
+      if (parsed.data.content) {
+        const applied = await applyUserContentPlan(tx, {
+          targetId: current.id,
+          plan: parsed.data.content,
+          session,
+        });
+        publicPaths.push(...applied.publicPaths);
+        deletedMachines = applied.deletedMachines;
+        deletedCategories = applied.deletedCategories;
+        removedImages = applied.removedImages;
+      } else if (parsed.data.deleteContent) {
+        // Stage 4b compatibility branch for callers that still send the
+        // original all-or-nothing checkbox.
         // Machines first: a category can only be deleted once its machines
         // are gone, and the normal has-machines rule still protects any row
         // holding someone else's machine.
@@ -333,6 +585,7 @@ export async function deleteAdminUser(
               auditRows: removedAuditRows,
               machines: deletedMachines,
               categories: deletedCategories,
+              images: removedImages,
             },
             ADMIN_USER_AUDIT_SPEC,
             'delete'
@@ -344,6 +597,7 @@ export async function deleteAdminUser(
         removedAuditRows,
         deletedMachines,
         deletedCategories,
+        removedImages,
         blockedCategories,
         publicPaths,
       };
@@ -366,9 +620,13 @@ export async function deleteAdminUser(
       removedAuditRows: result.removedAuditRows,
       deletedMachines: result.deletedMachines,
       deletedCategories: result.deletedCategories,
+      removedImages: result.removedImages,
       blockedCategories: result.blockedCategories,
     };
   } catch (error) {
+    if (error instanceof ContentPlanError) {
+      return { ok: false, error: error.code };
+    }
     if (isMissingRow(error)) {
       return { ok: false, error: 'not_found' };
     }

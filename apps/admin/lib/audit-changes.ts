@@ -613,6 +613,7 @@ export const ADMIN_USER_AUDIT_SPEC: AuditEntitySpec = {
     auditRows: { labelKey: 'auditRows', type: 'number' },
     machines: { labelKey: 'machines', type: 'number' },
     categories: { labelKey: 'categories', type: 'number' },
+    images: { labelKey: 'images', type: 'number' },
   },
   snapshotFields: [
     'name',
@@ -621,6 +622,19 @@ export const ADMIN_USER_AUDIT_SPEC: AuditEntitySpec = {
     'auditRows',
     'machines',
     'categories',
+    'images',
   ],
   labelFields: { en: 'email', ar: 'email' },
+};
+
+// Stage 5d: when an editor account is deleted, images can be unlinked from
+// kept machines or categories. The audit entry carries the kept item's name
+// and only the before/after image count — never the image URLs.
+export const IMAGE_REMOVAL_AUDIT_SPEC: AuditEntitySpec = {
+  fields: {
+    nameEn: { labelKey: 'nameEn', type: 'text' },
+    nameAr: { labelKey: 'nameAr', type: 'text' },
+    images: { labelKey: 'images', type: 'number' },
+  },
+  labelFields: { en: 'nameEn', ar: 'nameAr' },
 };

@@ -14,6 +14,10 @@ import { StatusPill } from '@/components/status-pill';
 import { intlLocale } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
 import { requirePermission } from '@/lib/permissions';
+import {
+  EMPTY_EDITOR_CONTENT,
+  getEditorContentByOwner,
+} from '@/lib/user-content';
 
 export async function generateMetadata({
   params,
@@ -25,7 +29,7 @@ export async function generateMetadata({
 }
 
 type Props = {
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<{ saved?: string; delete?: string }>;
 };
 
 export default async function UsersPage({ searchParams }: Props) {
@@ -47,7 +51,7 @@ export default async function UsersPage({ searchParams }: Props) {
   const locale = await getLocale();
   const t = await getTranslations('Users');
   const common = await getTranslations('Common');
-  const { saved } = await searchParams;
+  const { saved, delete: deleteId } = await searchParams;
 
   const users = await prisma.adminUser.findMany({
     orderBy: { createdAt: 'asc' },
@@ -66,6 +70,10 @@ export default async function UsersPage({ searchParams }: Props) {
       },
     },
   });
+
+  const editorContent = await getEditorContentByOwner(
+    users.filter((row) => row.role === 'EDITOR').map((row) => row.id)
+  );
 
   type UserRow = (typeof users)[number];
 
@@ -160,8 +168,8 @@ export default async function UsersPage({ searchParams }: Props) {
               <DeleteUserButton
                 userId={row.id}
                 email={row.email}
-                machineCount={row._count.createdMachines}
-                categoryCount={row._count.createdMachineCategories}
+                content={editorContent.get(row.id) ?? EMPTY_EDITOR_CONTENT}
+                initialOpen={deleteId === row.id}
               />
             </>
           ) : null}

@@ -466,7 +466,7 @@ test.describe.serial('admin accounts, activity and deletion', () => {
     ).toBeVisible();
     await expect(
       dialog.getByText(
-        '0 audit entries removed, 0 machines deleted, 0 categories deleted.'
+        '0 audit entries removed, 0 machines deleted, 0 categories deleted, 0 images removed.'
       )
     ).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).click();
@@ -546,7 +546,7 @@ test.describe.serial('admin accounts, activity and deletion', () => {
     ).toBeVisible();
     await expect(
       dialog.getByText(
-        '2 audit entries removed, 0 machines deleted, 0 categories deleted.'
+        '2 audit entries removed, 0 machines deleted, 0 categories deleted, 0 images removed.'
       )
     ).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).click();
@@ -573,6 +573,7 @@ test.describe.serial('admin accounts, activity and deletion', () => {
       auditRows: 2,
       machines: 0,
       categories: 0,
+      images: 0,
     });
 
     // Content stays, detached from the deleted account.
@@ -584,7 +585,7 @@ test.describe.serial('admin accounts, activity and deletion', () => {
     await context.close();
   });
 
-  test('mode B + content deletes owned content and reports a blocked category', async ({
+  test('mode B + content deletes selected owned content and disables a foreign-occupied category', async ({
     browser,
   }) => {
     const { context, page } = await asAdmin(browser);
@@ -602,11 +603,33 @@ test.describe.serial('admin accounts, activity and deletion', () => {
         name: /Delete the account and its activity log entries/,
       })
       .check();
-    await dialog
-      .getByRole('checkbox', {
-        name: /Also delete the machines and categories/,
-      })
-      .check();
+
+    // The foreign-occupied category can never be selected for deletion.
+    const busyCategory = dialog.locator('li').filter({
+      has: page.getByText('E2E 4b C busy category', { exact: true }),
+    });
+    await expect(
+      busyCategory.getByRole('radio', { name: 'Delete' })
+    ).toBeDisabled();
+    await expect(
+      busyCategory.getByText(
+        'Cannot delete because it contains a machine created by another account.'
+      )
+    ).toBeVisible();
+
+    // Delete the editor's machine first: its category only unlocks then.
+    const ownedMachine = dialog.locator('li').filter({
+      has: page.getByText('E2E 4b C machine', { exact: true }),
+    });
+    const ownCategory = dialog.locator('li').filter({
+      has: page.getByText('E2E 4b C own category', { exact: true }),
+    });
+    await expect(
+      ownCategory.getByRole('radio', { name: 'Delete' })
+    ).toBeDisabled();
+    await ownedMachine.getByRole('radio', { name: 'Delete' }).check();
+    await ownCategory.getByRole('radio', { name: 'Delete' }).check();
+
     await dialog
       .getByLabel(`Type ${SCENARIO_C.email} to confirm.`)
       .fill(SCENARIO_C.email);
@@ -617,12 +640,8 @@ test.describe.serial('admin accounts, activity and deletion', () => {
     ).toBeVisible();
     await expect(
       dialog.getByText(
-        '2 audit entries removed, 1 machine deleted, 1 category deleted.'
+        '2 audit entries removed, 1 machine deleted, 1 category deleted, 0 images removed.'
       )
-    ).toBeVisible();
-    await expect(dialog.getByText('Categories kept:')).toBeVisible();
-    await expect(
-      dialog.getByText('E2E 4b C busy category', { exact: true })
     ).toBeVisible();
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(row(page, SCENARIO_C.email)).toHaveCount(0);
@@ -654,6 +673,7 @@ test.describe.serial('admin accounts, activity and deletion', () => {
       auditRows: 2,
       machines: 1,
       categories: 1,
+      images: 0,
     });
 
     await context.close();

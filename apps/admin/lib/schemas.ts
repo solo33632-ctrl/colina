@@ -80,13 +80,137 @@ export type AdminUserPasswordResetInput = z.infer<
   ReturnType<typeof adminUserPasswordResetSchema>
 >;
 
-// Deletion input. `mode` is the account/audit choice; `deleteContent` is the
-// independent content checkbox. `confirmEmail` is checked against the target
-// row server-side whenever either destructive part is chosen.
+// Stage 5d: deleting an editor can carry a bounded item/image selection.
+// The ids are validated against the database inside the deletion transaction;
+// these limits exist so a crafted payload cannot make the action fan out or
+// bloat the request.
+export const USER_CONTENT_PLAN_LIMITS = {
+  machines: 200,
+  categories: 200,
+  imageGroups: 200,
+  imagesPerMachine: 50,
+  totalImages: 500,
+  bytes: 32 * 1024,
+} as const;
+
+const contentIdSchema = z.string().trim().min(1).max(64);
+
+export const userContentPlanSchema = z
+  .object({
+    deleteMachineIds: z
+      .array(contentIdSchema)
+      .max(USER_CONTENT_PLAN_LIMITS.machines)
+      .default([]),
+    deleteCategoryIds: z
+      .array(contentIdSchema)
+      .max(USER_CONTENT_PLAN_LIMITS.categories)
+      .default([]),
+    removeMachineImages: z
+      .array(
+        z
+          .object({
+            machineId: contentIdSchema,
+            imageIds: z
+              .array(contentIdSchema)
+              .min(1)
+              .max(USER_CONTENT_PLAN_LIMITS.imagesPerMachine),
+          })
+          .strict()
+      )
+      .max(USER_CONTENT_PLAN_LIMITS.imageGroups)
+      .default([]),
+    removeCategoryImages: z
+      .array(contentIdSchema)
+      .max(USER_CONTENT_PLAN_LIMITS.categories)
+      .default([]),
+  })
+  .strict()
+  .superRefine((plan, ctx) => {
+    const checkUnique = (ids: string[], path: (string | number)[]) => {
+      const seen = new Set<string>();
+      ids.forEach((id, index) => {
+        if (seen.has(id)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [...path, index],
+            message: 'Duplicate id',
+          });
+        }
+        seen.add(id);
+      });
+    };
+
+    checkUnique(plan.deleteMachineIds, ['deleteMachineIds']);
+    checkUnique(plan.deleteCategoryIds, ['deleteCategoryIds']);
+    checkUnique(plan.removeCategoryImages, ['removeCategoryImages']);
+
+    const seenGroups = new Set<string>();
+    let totalImages = 0;
+    plan.removeMachineImages.forEach((group, index) => {
+      if (seenGroups.has(group.machineId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['removeMachineImages', index, 'machineId'],
+          message: 'Duplicate machine',
+        });
+      }
+      seenGroups.add(group.machineId);
+      checkUnique(group.imageIds, ['removeMachineImages', index, 'imageIds']);
+      totalImages += group.imageIds.length;
+    });
+    if (totalImages > USER_CONTENT_PLAN_LIMITS.totalImages) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['removeMachineImages'],
+        message: 'Too many image removals',
+      });
+    }
+
+    const deleteMachines = new Set(plan.deleteMachineIds);
+    for (const group of plan.removeMachineImages) {
+      if (deleteMachines.has(group.machineId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['removeMachineImages'],
+          message: 'A deleted machine cannot also select individual images',
+        });
+      }
+    }
+
+    const deleteCategories = new Set(plan.deleteCategoryIds);
+    for (const id of plan.removeCategoryImages) {
+      if (deleteCategories.has(id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['removeCategoryImages'],
+          message: 'A deleted category cannot also keep its image removal',
+        });
+      }
+    }
+
+    if (
+      new TextEncoder().encode(JSON.stringify(plan)).length >
+      USER_CONTENT_PLAN_LIMITS.bytes
+    ) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [],
+        message: 'Content selection is too large',
+      });
+    }
+  });
+
+export type UserContentPlan = z.infer<typeof userContentPlanSchema>;
+
+// Deletion input. `mode` is the account/audit choice; `confirmEmail` is
+// checked against the target row server-side whenever a destructive part is
+// chosen. Stage 5d adds `content`, the item/image selection from the dialog;
+// the legacy `deleteContent` flag stays optional for older callers.
 export const adminUserDeleteSchema = z.object({
   id: z.string().trim().min(1).max(64),
   mode: z.enum(['account', 'account_and_audit']),
-  deleteContent: z.boolean(),
+  deleteContent: z.boolean().optional().default(false),
+  content: userContentPlanSchema.optional(),
   confirmEmail: z.string().trim().max(254).default(''),
 });
 

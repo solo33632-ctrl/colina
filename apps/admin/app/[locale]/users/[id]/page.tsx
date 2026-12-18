@@ -6,10 +6,12 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Container } from '@colina/ui';
 import { Card } from '@/components/ui/card';
 import { Link } from '@/i18n/navigation';
+import { AdminThumb } from '@/components/admin-thumb';
 import { AuditChangeTable } from '@/components/audit-change-table';
 import { Breadcrumbs } from '@/components/breadcrumbs';
 import { ListEmptyState } from '@/components/list-empty-state';
 import { ListPagination } from '@/components/list-pagination';
+import { PublishStatusBadge } from '@/components/publish-status-badge';
 import { StatusPill } from '@/components/status-pill';
 import {
   auditEntityLabelKey,
@@ -17,13 +19,17 @@ import {
   auditEntrySentence,
   parseAuditDetails,
 } from '@/lib/audit-log-view';
-import { intlLocale, relativeTime } from '@/lib/format';
+import { formatNumber, intlLocale, relativeTime } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
 import { requirePermission } from '@/lib/permissions';
 import {
   resolveActivityEntities,
   USER_ACTIVITY_PAGE_SIZE,
 } from '@/lib/user-activity';
+import {
+  EMPTY_EDITOR_CONTENT,
+  getEditorContentByOwner,
+} from '@/lib/user-content';
 
 export async function generateMetadata({
   params,
@@ -87,6 +93,15 @@ export default async function UserActivityPage({
     notFound();
   }
 
+  const editorContentByOwner =
+    account.role === 'EDITOR'
+      ? await getEditorContentByOwner([account.id])
+      : null;
+  const editorContent =
+    editorContentByOwner?.get(account.id) ?? EMPTY_EDITOR_CONTENT;
+  const contentName = (row: { nameEn: string; nameAr: string }) =>
+    locale === 'ar' ? row.nameAr || row.nameEn : row.nameEn || row.nameAr;
+
   const parsedPage = Number.parseInt(pageParam ?? '', 10);
   const page = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const total = account._count.auditLogs;
@@ -138,7 +153,20 @@ export default async function UserActivityPage({
           current={t('activity.heading')}
         />
 
-        <Card title={t('activity.accountInfo')} className="mt-6">
+        <Card
+          title={t('activity.accountInfo')}
+          action={
+            account.role === 'EDITOR' ? (
+              <Link
+                href={`/users?delete=${encodeURIComponent(account.id)}`}
+                className="rounded text-sm font-medium text-red-700 hover:text-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+              >
+                {t('activity.deleteAccount')}
+              </Link>
+            ) : undefined
+          }
+          className="mt-6"
+        >
           <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {infoRow(t('activity.name'), account.name ?? common('none'))}
             {infoRow(
@@ -163,6 +191,121 @@ export default async function UserActivityPage({
             )}
           </dl>
         </Card>
+
+        {account.role === 'EDITOR' ? (
+          <Card
+            title={t('activity.contentHeading')}
+            description={t('activity.contentDescription')}
+            className="mt-6"
+          >
+            {editorContent.machines.length === 0 &&
+            editorContent.categories.length === 0 ? (
+              <p className="mt-4 text-sm text-stone-600">
+                {t('activity.contentEmpty')}
+              </p>
+            ) : (
+              <div className="mt-5 grid gap-5">
+                {editorContent.machines.length > 0 ? (
+                  <section aria-labelledby="editor-content-machines">
+                    <h3
+                      id="editor-content-machines"
+                      className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900"
+                    >
+                      {t('activity.contentMachines')}
+                      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                        {formatNumber(editorContent.machines.length, locale)}
+                      </span>
+                    </h3>
+                    <ul className="mt-2 grid gap-2">
+                      {editorContent.machines.map((machine) => {
+                        const name = contentName(machine);
+                        return (
+                          <li
+                            key={machine.id}
+                            className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-3"
+                          >
+                            <AdminThumb
+                              src={machine.images[0]?.url ?? null}
+                              name={name}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-sm font-semibold text-stone-900">
+                                {name}
+                              </p>
+                              <p className="mt-1 text-xs text-stone-600">
+                                {t('deleteDialog.imageCountLabel', {
+                                  count: machine.images.length,
+                                  countText: formatNumber(
+                                    machine.images.length,
+                                    locale
+                                  ),
+                                })}
+                              </p>
+                            </div>
+                            <PublishStatusBadge
+                              published={machine.isPublished}
+                            >
+                              {machine.isPublished
+                                ? common('published')
+                                : common('draft')}
+                            </PublishStatusBadge>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+                {editorContent.categories.length > 0 ? (
+                  <section aria-labelledby="editor-content-categories">
+                    <h3
+                      id="editor-content-categories"
+                      className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900"
+                    >
+                      {t('activity.contentCategories')}
+                      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                        {formatNumber(editorContent.categories.length, locale)}
+                      </span>
+                    </h3>
+                    <ul className="mt-2 grid gap-2">
+                      {editorContent.categories.map((category) => {
+                        const name = contentName(category);
+                        return (
+                          <li
+                            key={category.id}
+                            className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-3"
+                          >
+                            <AdminThumb src={category.image} name={name} />
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-sm font-semibold text-stone-900">
+                                {name}
+                              </p>
+                              <p className="mt-1 text-xs text-stone-600">
+                                {t('deleteDialog.categoryMachineCount', {
+                                  count: category.machines.length,
+                                  countText: formatNumber(
+                                    category.machines.length,
+                                    locale
+                                  ),
+                                })}
+                              </p>
+                            </div>
+                            <PublishStatusBadge
+                              published={category.isPublished}
+                            >
+                              {category.isPublished
+                                ? common('published')
+                                : common('draft')}
+                            </PublishStatusBadge>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+              </div>
+            )}
+          </Card>
+        ) : null}
 
         <h2 className="mt-10 text-lg font-semibold text-stone-900">
           {t('activity.actionsHeading')}

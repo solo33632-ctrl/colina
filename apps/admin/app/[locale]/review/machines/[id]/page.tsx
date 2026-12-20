@@ -14,6 +14,11 @@ import { awaitingReviewWhere } from '@/lib/awaiting-review';
 import { formatDateTime } from '@/lib/format';
 import { sectionMetadata } from '@/lib/metadata';
 import { guardPage } from '@/lib/page-guard';
+import {
+  hasMissingTranslations,
+  findMissingMachineTranslations,
+  type ReviewTranslatableField,
+} from '@/lib/review-missing-translations';
 import { loadLastReviewEdit } from '@/lib/review-detail';
 
 export async function generateMetadata({
@@ -95,6 +100,20 @@ export default async function ReviewMachinePage({ params }: Props) {
     ? `/categories/${machine.category.id}/edit`
     : `/review/categories/${machine.category.id}`;
 
+  const missingTranslations = findMissingMachineTranslations(machine);
+  const fieldLabel: Record<ReviewTranslatableField, string> = {
+    name: t('detail.name'),
+    shortDescription: t('detail.shortDescription'),
+    description: t('detail.description'),
+    specs: t('detail.specs'),
+  };
+  const missingArabic = missingTranslations.ar
+    .map((field) => fieldLabel[field])
+    .join(common('separator'));
+  const missingEnglish = missingTranslations.en
+    .map((field) => fieldLabel[field])
+    .join(common('separator'));
+
   return (
     <main id="main-content" tabIndex={-1} className="outline-none">
       <Container className="py-10">
@@ -131,6 +150,36 @@ export default async function ReviewMachinePage({ params }: Props) {
             >
               {t('detail.reviewCategory')}
             </Link>
+          </section>
+        ) : null}
+
+        {hasMissingTranslations(missingTranslations) ? (
+          <section
+            data-testid="review-missing-translations"
+            className="mt-6 rounded-3xl border border-amber-300 bg-amber-50 p-6"
+          >
+            <h2 className="text-lg font-semibold tracking-tight text-amber-950">
+              {t('detail.missingTranslationsTitle')}
+            </h2>
+            <p className="mt-1 max-w-3xl text-sm leading-relaxed text-amber-900">
+              {t('detail.missingTranslationsBody')}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {missingTranslations.ar.length > 0 ? (
+                <StatusPill tone="warning">
+                  {t('detail.missingTranslationsArabic', {
+                    fields: missingArabic,
+                  })}
+                </StatusPill>
+              ) : null}
+              {missingTranslations.en.length > 0 ? (
+                <StatusPill tone="warning">
+                  {t('detail.missingTranslationsEnglish', {
+                    fields: missingEnglish,
+                  })}
+                </StatusPill>
+              ) : null}
+            </div>
           </section>
         ) : null}
 

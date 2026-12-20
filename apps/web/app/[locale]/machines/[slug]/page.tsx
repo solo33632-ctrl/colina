@@ -122,7 +122,7 @@ export default async function MachineDetailPage({ params }: Props) {
     machine.descriptionAr,
     machine.descriptionEn
   );
-  const specs = locale === 'ar' ? machine.specsAr : machine.specsEn;
+  const specs = localizedValue(locale, machine.specsAr, machine.specsEn);
   // The long-form fields are optional: a machine saved with these blank
   // renders no section for them at all (see the admin schema).
   const hasDescription = description.trim().length > 0;

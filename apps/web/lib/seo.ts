@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { getPathname } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
+import { localizedValue } from './localized-value';
+
+export { localizedValue };
 
 // Canonical base URL for sitemaps, canonical tags, share images and
 // structured data. NEXT_PUBLIC_WEB_URL is the documented production domain
@@ -120,21 +123,6 @@ export function truncateSeoTitle(value: string): string {
 
 export function truncateSeoDescription(value: string): string {
   return truncateAtWord(value, 160);
-}
-
-/**
- * The localized value, falling back to the other locale when the requested
- * one is blank. Admin content is bilingual but not always complete; a page
- * must never lose its title because one language is still being written.
- */
-export function localizedValue(
-  locale: string,
-  ar: string | null | undefined,
-  en: string | null | undefined
-): string {
-  const primary = locale === 'ar' ? ar : en;
-  const fallback = locale === 'ar' ? en : ar;
-  return primary?.trim() || fallback?.trim() || '';
 }
 
 // JSON-LD serializer that neutralizes every character that could end the

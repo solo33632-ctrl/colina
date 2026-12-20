@@ -130,6 +130,19 @@ The admin limiter fails closed on a database error: login keeps its
 generic credential error, forgot/reset answer the existing generic
 `rate_limited` response, and the error is logged server-side only.
 
+## Cross-app revalidation secret (`REVALIDATE_SECRET`, Stage 7a)
+
+The public web app exposes `POST /api/revalidate` so the admin deployment can
+purge its ISR cache after an approved mutation. It is disabled (404) unless
+`REVALIDATE_SECRET` is set to at least 24 characters, and it compares the
+`x-revalidate-secret` request header in constant time (SHA-256 of both sides,
+then `timingSafeEqual`). Set the same server-only secret in both Vercel
+projects; never prefix it with `NEXT_PUBLIC_` or put it in client code. The
+endpoint accepts only allowlisted public paths (optionally `/ar` or `/en`
+prefixed), a JSON body of at most 8 KB and 50 paths, rejects query strings,
+`..` and paths over 200 characters, answers `Cache-Control: no-store`, and is
+outside i18n/page-view handling and the sitemap/robots allowlist.
+
 ## E2E database identity header (`x-e2e-db`)
 
 Both proxies emit `x-e2e-db` only when `E2E_EXPOSE_DB === '1'` and

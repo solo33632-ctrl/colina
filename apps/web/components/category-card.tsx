@@ -1,5 +1,6 @@
 import { ImageWithFallback } from './image-with-fallback';
 import { Link } from '@/i18n/navigation';
+import { localizedValue } from '@/lib/localized-value';
 
 /**
  * The fields a tile prints. `MachineCategory` satisfies this shape, and so
@@ -109,7 +110,7 @@ export function CategoryCard({
   headingLevel = 'h3',
   priority = false,
 }: CategoryCardProps) {
-  const name = locale === 'ar' ? category.nameAr : category.nameEn;
+  const name = localizedValue(locale, category.nameAr, category.nameEn);
   const Heading = headingLevel;
 
   return (

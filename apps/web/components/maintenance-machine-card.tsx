@@ -1,6 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { BeforeAfterSlider } from './before-after-slider';
 import { Link } from '@/i18n/navigation';
+import { localizedValue } from '@/lib/localized-value';
 
 /** The columns a machine card and the detail slider need. */
 export type MaintenanceMachine = {
@@ -48,7 +49,7 @@ export async function MaintenanceMachineCard({
   priority = false,
 }: MaintenanceMachineCardProps) {
   const t = await getTranslations('MaintenanceShowcase');
-  const name = locale === 'ar' ? item.nameAr : item.nameEn;
+  const name = localizedValue(locale, item.nameAr, item.nameEn);
 
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-lg border border-stone-200 bg-white shadow-sm transition-[transform,box-shadow] duration-300 ease-out motion-safe:hover:-translate-y-2 motion-safe:focus-within:-translate-y-2 hover:shadow-xl">

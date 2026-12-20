@@ -1,6 +1,7 @@
 import type { Machine, MachineCategory, MachineImage } from '@colina/db';
 import { ImageWithFallback } from './image-with-fallback';
 import { Link } from '@/i18n/navigation';
+import { localizedValue } from '@/lib/localized-value';
 
 /**
  * A machine with enough to draw a card: identity, where it belongs, its short
@@ -88,15 +89,19 @@ export function MachineSummaryCard({
   headingLevel = 'h3',
   priority = false,
 }: MachineSummaryCardProps) {
-  const name = locale === 'ar' ? machine.nameAr : machine.nameEn;
+  const name = localizedValue(locale, machine.nameAr, machine.nameEn);
   const Heading = headingLevel;
-  const shortDescription = (
-    locale === 'ar' ? machine.shortDescriptionAr : machine.shortDescriptionEn
-  ).trim();
+  const shortDescription = localizedValue(
+    locale,
+    machine.shortDescriptionAr,
+    machine.shortDescriptionEn
+  );
   const categoryName = machine.category
-    ? locale === 'ar'
-      ? machine.category.nameAr
-      : machine.category.nameEn
+    ? localizedValue(
+        locale,
+        machine.category.nameAr,
+        machine.category.nameEn
+      )
     : null;
 
   return (

@@ -15,10 +15,12 @@ import {
   EditorOriginBadge,
   PublishStatusBadge,
 } from '@/components/publish-status-badge';
+import { StatusPill } from '@/components/status-pill';
 import { SaveBanner } from '@/components/save-banner';
 import { AWAITING_REVIEW, awaitingReviewWhere } from '@/lib/awaiting-review';
 import { sectionMetadata } from '@/lib/metadata';
 import { guardPage } from '@/lib/page-guard';
+import { isPubliclyVisibleMachine } from '@/lib/public-visibility';
 
 export async function generateMetadata({
   params,
@@ -106,7 +108,9 @@ export default async function MachinesPage({ searchParams }: Props) {
     take: PAGE_SIZE,
     skip: (page - 1) * PAGE_SIZE,
     include: {
-      category: { select: { nameEn: true, nameAr: true } },
+      category: {
+        select: { nameEn: true, nameAr: true, isPublished: true },
+      },
       createdBy: { select: { role: true } },
       images: { select: { url: true }, take: 1, orderBy: { position: 'asc' } },
     },
@@ -157,9 +161,15 @@ export default async function MachinesPage({ searchParams }: Props) {
       className: 'whitespace-nowrap',
       render: (row) => (
         <div className="flex flex-wrap items-center gap-1.5">
-          <PublishStatusBadge published={row.isPublished}>
-            {row.isPublished ? common('published') : common('draft')}
-          </PublishStatusBadge>
+          {row.isPublished && !isPubliclyVisibleMachine(row) ? (
+            <StatusPill tone="warning">
+              {t('list.hiddenDraftCategory')}
+            </StatusPill>
+          ) : (
+            <PublishStatusBadge published={row.isPublished}>
+              {row.isPublished ? common('published') : common('draft')}
+            </PublishStatusBadge>
+          )}
           {row.createdBy?.role === 'EDITOR' ? (
             <EditorOriginBadge>{common('createdByEditor')}</EditorOriginBadge>
           ) : null}

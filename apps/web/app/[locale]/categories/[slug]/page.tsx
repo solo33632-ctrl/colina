@@ -100,9 +100,12 @@ export default async function CategoryDetailPage({ params }: Props) {
     notFound();
   }
 
-  const name = locale === 'ar' ? category.nameAr : category.nameEn;
-  const description =
-    locale === 'ar' ? category.descriptionAr : category.descriptionEn;
+  const name = localizedValue(locale, category.nameAr, category.nameEn);
+  const description = localizedValue(
+    locale,
+    category.descriptionAr,
+    category.descriptionEn
+  );
   const hasDescription = description.trim().length > 0;
 
   const breadcrumb = (

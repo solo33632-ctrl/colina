@@ -79,6 +79,32 @@ npm run dev:admin
 # or: npm run dev --workspace=@colina/admin
 ```
 
+## Cross-app revalidation (admin → web)
+
+`apps/admin` and `apps/web` are separate deployments with separate ISR
+caches, so the admin's local `revalidatePath` cannot purge the public site.
+After a committed content mutation the admin also POSTs the affected public
+paths to `apps/web`'s `POST /api/revalidate`. Configure these server-only
+variables in production:
+
+```text
+# Both projects (same 24+ character random value, never NEXT_PUBLIC_*):
+REVALIDATE_SECRET=...
+# apps/admin only: public web origin, no path suffix
+# Production example: https://www.example.com
+WEB_REVALIDATE_URL=https://www.example.com
+```
+
+On `apps/web`, unset/short `REVALIDATE_SECRET` disables the endpoint (404);
+the route validates the header in constant time, accepts at most 50 allowlisted
+public paths in an 8 KB JSON body, and answers `Cache-Control: no-store`.
+On `apps/admin`, missing `WEB_REVALIDATE_URL` or `REVALIDATE_SECRET` is a
+no-op with one warning per process; the remote POST has a 3-second timeout and
+failures never fail the admin mutation. Locally both can stay
+`WEB_REVALIDATE_URL=http://localhost:3000` in the admin env (and the same
+secret in both envs). The e2e dev servers do not need them because dev pages
+re-render on request; production deploys do.
+
 ## Database (`packages/db`)
 
 ```bash

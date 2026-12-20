@@ -357,7 +357,8 @@
     },
     "list": {
       "status": "الحالة",
-      "awaitingReview": "بانتظار المراجعة"
+      "awaitingReview": "بانتظار المراجعة",
+      "hiddenDraftCategory": "مخفية على الموقع: فئتها مسودة"
     },
     "validation": {
       "nameAr": "يجب ألا يقل الاسم بالعربية عن حرفين.",
@@ -704,7 +705,11 @@
       "reviewPendingMachines": "مراجعة الآلات المعلّقة في هذه الفئة",
       "reviewCategoryMachines": "فتح آلات هذه الفئة",
       "visibility": "الظهور الحالي",
-      "imageNumber": "الصورة {number}"
+      "imageNumber": "الصورة {number}",
+      "missingTranslationsTitle": "بعض الترجمات فارغة",
+      "missingTranslationsBody": "يمكنك اعتماد هذا العنصر رغم ذلك، لكن الموقع العام يعرض اللغة الأخرى لهذه الحقول.",
+      "missingTranslationsArabic": "ناقص بالعربية: {fields}",
+      "missingTranslationsEnglish": "ناقص بالإنجليزية: {fields}"
     }
   },
   "Insights": {

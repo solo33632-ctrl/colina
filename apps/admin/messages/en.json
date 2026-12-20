@@ -357,7 +357,8 @@
     },
     "list": {
       "status": "Status",
-      "awaitingReview": "Awaiting review"
+      "awaitingReview": "Awaiting review",
+      "hiddenDraftCategory": "Hidden on site: its category is a draft"
     },
     "validation": {
       "nameAr": "Arabic name must be at least 2 characters.",
@@ -704,7 +705,11 @@
       "reviewPendingMachines": "Review pending machines in this category",
       "reviewCategoryMachines": "Open machines in this category",
       "visibility": "Current visibility",
-      "imageNumber": "Image {number}"
+      "imageNumber": "Image {number}",
+      "missingTranslationsTitle": "Some translations are empty",
+      "missingTranslationsBody": "You can still approve this item, but the public site falls back to the other language for these fields.",
+      "missingTranslationsArabic": "Missing Arabic: {fields}",
+      "missingTranslationsEnglish": "Missing English: {fields}"
     }
   },
   "Insights": {

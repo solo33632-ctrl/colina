@@ -189,7 +189,11 @@ function readPublishingCounts(): PublishingCounts {
     const [totalMachines, publishedMachines, publishedCategories] =
       await Promise.all([
         prisma.machine.count(),
-        prisma.machine.count({ where: { isPublished: true } }),
+        // Stage 7a: same public predicate as apps/web — a published machine
+        // inside a draft category is hidden and must not count as published.
+        prisma.machine.count({
+          where: { isPublished: true, category: { isPublished: true } },
+        }),
         prisma.machineCategory.count({ where: { isPublished: true } }),
       ]);
     return { totalMachines, publishedMachines, publishedCategories };

@@ -67,9 +67,13 @@ export default async function MaintenanceLinePage({ params }: Props) {
     notFound();
   }
 
-  const name = locale === 'ar' ? line.nameAr : line.nameEn;
-  const description = locale === 'ar' ? line.descriptionAr : line.descriptionEn;
-  const hasDescription = (description ?? '').trim().length > 0;
+  const name = localizedValue(locale, line.nameAr, line.nameEn);
+  const description = localizedValue(
+    locale,
+    line.descriptionAr,
+    line.descriptionEn
+  );
+  const hasDescription = description.trim().length > 0;
 
   return (
     <main id="main-content" tabIndex={-1} className="outline-none">

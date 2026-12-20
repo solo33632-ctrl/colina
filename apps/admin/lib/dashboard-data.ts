@@ -13,6 +13,10 @@ import {
   topMachinePaths,
   type DashboardLeadRow,
 } from './dashboard-stats';
+import {
+  PUBLIC_CATEGORY_WHERE,
+  PUBLIC_MACHINE_WHERE,
+} from './public-visibility';
 
 // Stage 6b: the dashboard's read-only queries.
 //
@@ -113,8 +117,10 @@ export async function loadDashboardPublishing(): Promise<DashboardPublishing> {
   const [totalMachines, publishedMachines, publishedCategories] =
     await Promise.all([
       prisma.machine.count(),
-      prisma.machine.count({ where: { isPublished: true } }),
-      prisma.machineCategory.count({ where: { isPublished: true } }),
+      // Same public predicate as apps/web: a published machine in a draft
+      // category is not visible on the public site.
+      prisma.machine.count({ where: PUBLIC_MACHINE_WHERE }),
+      prisma.machineCategory.count({ where: PUBLIC_CATEGORY_WHERE }),
     ]);
 
   return { totalMachines, publishedMachines, publishedCategories };

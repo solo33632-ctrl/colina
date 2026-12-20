@@ -86,11 +86,18 @@ export default async function MaintenanceMachinePage({ params }: Props) {
     notFound();
   }
 
-  const name = locale === 'ar' ? item.nameAr : item.nameEn;
-  const lineName =
-    locale === 'ar' ? item.category.nameAr : item.category.nameEn;
-  const description = locale === 'ar' ? item.descriptionAr : item.descriptionEn;
-  const hasDescription = (description ?? '').trim().length > 0;
+  const name = localizedValue(locale, item.nameAr, item.nameEn);
+  const lineName = localizedValue(
+    locale,
+    item.category.nameAr,
+    item.category.nameEn
+  );
+  const description = localizedValue(
+    locale,
+    item.descriptionAr,
+    item.descriptionEn
+  );
+  const hasDescription = description.trim().length > 0;
 
   const related = await getRelatedMaintenanceItems(item.category.id, item.id);
 

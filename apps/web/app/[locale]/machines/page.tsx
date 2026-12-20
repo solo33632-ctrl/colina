@@ -12,7 +12,7 @@ import {
   PUBLIC_CATEGORY_WHERE,
   PUBLIC_MACHINE_WHERE,
 } from '@/lib/public-content';
-import { buildPageMetadata } from '@/lib/seo';
+import { buildPageMetadata, localizedValue } from '@/lib/seo';
 
 // The grid is filtered by the `?category=` query, which makes this page
 // request-dependent, so the hourly window below does not apply to it the way
@@ -153,7 +153,11 @@ export default async function MachinesPage({ params, searchParams }: Props) {
               <CategoryChip
                 key={category.id}
                 href={`/machines?category=${category.slug}`}
-                label={locale === 'ar' ? category.nameAr : category.nameEn}
+                label={localizedValue(
+                  locale,
+                  category.nameAr,
+                  category.nameEn
+                )}
                 isActive={activeSlug === category.slug}
               />
             ))}

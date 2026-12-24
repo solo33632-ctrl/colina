@@ -86,19 +86,19 @@ export default async function ContactPage({ params }: Props) {
     <main id="main-content" tabIndex={-1} className="outline-none">
       <PageViewTracker path="/contact" locale={locale} />
       <Container className="py-16">
-        <div className="mx-auto max-w-5xl">
-          <h1 className="text-center text-2xl font-bold text-stone-900 sm:text-3xl">
-            {t('heading')}
-          </h1>
-          <p className="mt-2 text-center text-stone-600">{t('subheading')}</p>
-          <div
-            className={
-              hasContactInfo
-                ? 'mt-8 grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-10'
-                : undefined
-            }
-          >
-            {hasContactInfo ? (
+        <h1 className="text-center text-2xl font-bold text-stone-900 sm:text-3xl">
+          {t('heading')}
+        </h1>
+        <p className="mx-auto mt-2 max-w-2xl text-center text-stone-600">
+          {t('subheading')}
+        </p>
+        <div
+          className={
+            hasContactInfo ? 'mt-10 grid gap-8 lg:grid-cols-5' : 'mt-10'
+          }
+        >
+          {hasContactInfo ? (
+            <div className="min-w-0 lg:col-span-2">
               <ContactInfo
                 address={address}
                 hours={hours}
@@ -108,7 +108,15 @@ export default async function ContactPage({ params }: Props) {
                 whatsappNumber={settings.whatsappNumber}
                 whatsappHref={whatsappHref}
               />
-            ) : null}
+            </div>
+          ) : null}
+          <div
+            className={
+              hasContactInfo
+                ? 'min-w-0 lg:col-span-3'
+                : 'mx-auto w-full max-w-xl'
+            }
+          >
             <ContactForm />
           </div>
         </div>

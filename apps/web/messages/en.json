@@ -131,6 +131,8 @@
     "play": "Play partner logos"
   },
   "Contact": {
+    "formHeading": "Send us a message",
+    "formHelper": "Share a few details and our team will get back to you.",
     "nameLabel": "Name",
     "emailLabel": "Email",
     "phoneLabel": "Phone",

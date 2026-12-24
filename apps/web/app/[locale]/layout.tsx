@@ -89,6 +89,10 @@ export async function generateMetadata({
         height: 630,
       },
     })),
+    // The public site is already bilingual. Chrome's page translator rewrites
+    // <html lang> and adds classes before React hydrates, which shows up as a
+    // hydration mismatch. `notranslate` tells it to leave the document alone.
+    other: { google: 'notranslate' },
   };
 }
 
@@ -125,6 +129,7 @@ export default async function LocaleLayout({ children, params }: LocaleParams) {
     <html
       lang={locale}
       dir={direction}
+      translate="no"
       className={`${arabic.variable} ${latin.variable}`}
     >
       <body

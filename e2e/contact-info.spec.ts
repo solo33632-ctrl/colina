@@ -68,6 +68,7 @@ function whatsappUrl(message: string) {
 
 const info = (page: Page) => page.getByTestId('contact-info');
 const form = (page: Page) => page.locator('main form');
+const formCard = (page: Page) => page.getByTestId('contact-form-card');
 const row = (page: Page, name: string) =>
   page.getByTestId(`contact-info-${name}`);
 const whatsappRow = (page: Page) =>
@@ -183,14 +184,19 @@ test.describe('contact info', () => {
         await expectLtrIsolate(whatsappText);
 
         // Two columns, one row: info on the START side (left in EN, right in
-        // AR), form on the END side.
+        // AR), form card on the END side. Measure the form card: the form
+        // itself now sits below its card heading and helper line.
         const infoBox = await box(infoBlock);
-        const formBox = await box(form(page));
-        expect(Math.abs(infoBox.y - formBox.y)).toBeLessThanOrEqual(2);
+        const formCardBox = await box(formCard(page));
+        expect(Math.abs(infoBox.y - formCardBox.y)).toBeLessThanOrEqual(2);
         if (locale === 'en') {
-          expect(infoBox.x + infoBox.width).toBeLessThanOrEqual(formBox.x + 1);
+          expect(infoBox.x + infoBox.width).toBeLessThanOrEqual(
+            formCardBox.x + 1
+          );
         } else {
-          expect(formBox.x + formBox.width).toBeLessThanOrEqual(infoBox.x + 1);
+          expect(formCardBox.x + formCardBox.width).toBeLessThanOrEqual(
+            infoBox.x + 1
+          );
         }
       });
     });
@@ -210,8 +216,10 @@ test.describe('contact info', () => {
         await page.goto(`${WEB_URL}/${locale}/contact`);
 
         const infoBox = await box(info(page));
-        const formBox = await box(form(page));
-        expect(infoBox.y + infoBox.height).toBeLessThanOrEqual(formBox.y + 1);
+        const formCardBox = await box(formCard(page));
+        expect(infoBox.y + infoBox.height).toBeLessThanOrEqual(
+          formCardBox.y + 1
+        );
 
         const emailText = row(page, 'email').locator('span[dir="ltr"]');
         await expect(emailText).toHaveText(LONG_EMAIL);

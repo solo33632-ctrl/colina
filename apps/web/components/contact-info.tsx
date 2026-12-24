@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { Card } from '@colina/ui';
 import { sanitizeMapsUrl, telHref } from '@/lib/contact';
 
 type ContactInfoProps = {
@@ -17,7 +18,10 @@ type ContactInfoProps = {
 /** Soft brand-tinted square behind a decorative row icon. */
 function IconFrame({ children }: { children: ReactNode }) {
   return (
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+    <span
+      data-testid="contact-info-icon"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700"
+    >
       {children}
     </span>
   );
@@ -116,14 +120,17 @@ function ClockIcon() {
   );
 }
 
+const rowClasses = 'grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4';
+const labelRowClasses = 'col-span-2 flex items-start gap-4';
+const labelTextClasses = 'pt-0.5 text-sm font-medium text-stone-500';
+const valueClasses = 'col-start-2 -mt-4 min-w-0 break-words text-stone-800';
 const valueLinkClasses =
-  'rounded font-medium text-stone-900 underline-offset-4 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
-
+  'rounded underline-offset-4 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
 const mapsLinkClasses =
-  'mt-2 inline-block rounded text-sm font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
+  'mt-2 block w-fit rounded text-sm font-semibold text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600';
 
 /**
- * The "Contact info" column beside the contact form.
+ * The "Contact info" card beside the contact form.
  *
  * A server component with no client JavaScript and no animation. Every row is
  * rendered only when the admin has saved that detail; if nothing is saved the
@@ -150,58 +157,47 @@ export async function ContactInfo({
   }
 
   return (
-    <section
-      data-testid="contact-info"
-      aria-labelledby="contact-info-heading"
-      className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm lg:mt-8"
-    >
-      <h2
-        id="contact-info-heading"
-        className="text-xl font-bold text-stone-900"
-      >
-        {t('heading')}
-      </h2>
+    <div data-testid="contact-info" className="h-full">
+      <Card className="flex h-full flex-col">
+        <h2 className="text-lg font-semibold text-stone-900">{t('heading')}</h2>
 
-      <dl className="mt-6 grid gap-6">
-        {address ? (
-          <div data-testid="contact-info-address" className="flex gap-4">
-            <IconFrame>
-              <PinIcon />
-            </IconFrame>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium text-stone-500">
-                {t('address')}
+        {/* Each row is one grouping <div> directly inside the <dl>, containing
+            only its <dt> and <dd>. The decorative icon tile sits inside the
+            <dt>, and the value column aligns under the label with a grid. */}
+        <dl className="mt-6 grid gap-5">
+          {address ? (
+            <div data-testid="contact-info-address" className={rowClasses}>
+              <dt className={labelRowClasses}>
+                <IconFrame>
+                  <PinIcon />
+                </IconFrame>
+                <span className={labelTextClasses}>{t('address')}</span>
               </dt>
-              <dd
-                dir="auto"
-                className="mt-1 whitespace-pre-line text-stone-800"
-              >
+              <dd dir="auto" className={`${valueClasses} whitespace-pre-line`}>
                 {address}
+                {maps ? (
+                  <a
+                    href={maps}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={mapsLinkClasses}
+                  >
+                    {t('openInMaps')}
+                  </a>
+                ) : null}
               </dd>
-              {maps ? (
-                <a
-                  href={maps}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={mapsLinkClasses}
-                >
-                  {t('openInMaps')}
-                </a>
-              ) : null}
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {phone ? (
-          <div data-testid="contact-info-phone" className="flex gap-4">
-            <IconFrame>
-              <PhoneIcon />
-            </IconFrame>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium text-stone-500">
-                {t('phone')}
+          {phone ? (
+            <div data-testid="contact-info-phone" className={rowClasses}>
+              <dt className={labelRowClasses}>
+                <IconFrame>
+                  <PhoneIcon />
+                </IconFrame>
+                <span className={labelTextClasses}>{t('phone')}</span>
               </dt>
-              <dd className="mt-1">
+              <dd className={`${valueClasses} text-start`}>
                 <a href={telHref(phone)} className={valueLinkClasses}>
                   <span dir="ltr" className="colina-ltr-isolate">
                     {phone}
@@ -209,44 +205,19 @@ export async function ContactInfo({
                 </a>
               </dd>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {whatsappNumber && whatsappHref ? (
-          <div data-testid="whatsapp-contact-row" className="flex gap-4">
-            <IconFrame>
-              <ChatIcon />
-            </IconFrame>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium text-stone-500">
-                {whatsapp('contactLabel')}
+          {email ? (
+            <div data-testid="contact-info-email" className={rowClasses}>
+              <dt className={labelRowClasses}>
+                <IconFrame>
+                  <EnvelopeIcon />
+                </IconFrame>
+                <span className={labelTextClasses}>{t('email')}</span>
               </dt>
-              <dd className="mt-1">
-                <a
-                  href={whatsappHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={valueLinkClasses}
-                >
-                  <span dir="ltr" className="colina-ltr-isolate">
-                    +{whatsappNumber}
-                  </span>
-                </a>
-              </dd>
-            </div>
-          </div>
-        ) : null}
-
-        {email ? (
-          <div data-testid="contact-info-email" className="flex gap-4">
-            <IconFrame>
-              <EnvelopeIcon />
-            </IconFrame>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium text-stone-500">
-                {t('email')}
-              </dt>
-              <dd className="mt-1 min-w-0 break-words">
+              <dd
+                className={`${valueClasses} text-start [overflow-wrap:anywhere]`}
+              >
                 <a
                   href={`mailto:${email}`}
                   className={`${valueLinkClasses} [overflow-wrap:anywhere]`}
@@ -260,28 +231,48 @@ export async function ContactInfo({
                 </a>
               </dd>
             </div>
-          </div>
-        ) : null}
+          ) : null}
 
-        {hours ? (
-          <div data-testid="contact-info-hours" className="flex gap-4">
-            <IconFrame>
-              <ClockIcon />
-            </IconFrame>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium text-stone-500">
-                {t('hours')}
+          {hours ? (
+            <div data-testid="contact-info-hours" className={rowClasses}>
+              <dt className={labelRowClasses}>
+                <IconFrame>
+                  <ClockIcon />
+                </IconFrame>
+                <span className={labelTextClasses}>{t('hours')}</span>
               </dt>
-              <dd
-                dir="auto"
-                className="mt-1 whitespace-pre-line text-stone-800"
-              >
+              <dd dir="auto" className={`${valueClasses} whitespace-pre-line`}>
                 {hours}
               </dd>
             </div>
-          </div>
-        ) : null}
-      </dl>
-    </section>
+          ) : null}
+
+          {whatsappNumber && whatsappHref ? (
+            <div data-testid="whatsapp-contact-row" className={rowClasses}>
+              <dt className={labelRowClasses}>
+                <IconFrame>
+                  <ChatIcon />
+                </IconFrame>
+                <span className={labelTextClasses}>
+                  {whatsapp('contactLabel')}
+                </span>
+              </dt>
+              <dd className={`${valueClasses} text-start`}>
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={valueLinkClasses}
+                >
+                  <span dir="ltr" className="colina-ltr-isolate">
+                    +{whatsappNumber}
+                  </span>
+                </a>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+      </Card>
+    </div>
   );
 }

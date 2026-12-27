@@ -90,6 +90,9 @@ export function removeEditorB() {
  */
 export const EDITOR_FIXTURE_TAG = 'st4a';
 
+/** Stage 7b: every maintenance fixture carries this tag in its slug/name. */
+export const MAINTENANCE_FIXTURE_TAG = 'st-7b';
+
 /** Resolves the seeded super-admin's row id (used as a non-editor owner). */
 export function adminUserId(email: string): string {
   const id = runInDbValue<string>(`
@@ -274,6 +277,169 @@ export function storedCategory(slug: string): StoredCategory | null {
   `);
 }
 
+export type OwnedMaintenanceCategoryFixture = {
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  createdById: string | null;
+  descriptionEn?: string | null;
+  descriptionAr?: string | null;
+  imageUrl?: string | null;
+  sortOrder?: number;
+  isPublished?: boolean;
+};
+
+export function createOwnedMaintenanceCategory(
+  fixture: OwnedMaintenanceCategoryFixture
+): string {
+  const id = runInDbValue<string>(`
+    const row = await prisma.maintenanceCategory.create({
+      data: {
+        slug: ${JSON.stringify(fixture.slug)},
+        nameEn: ${JSON.stringify(fixture.nameEn)},
+        nameAr: ${JSON.stringify(fixture.nameAr)},
+        descriptionEn: ${JSON.stringify(fixture.descriptionEn ?? null)},
+        descriptionAr: ${JSON.stringify(fixture.descriptionAr ?? null)},
+        imageUrl: ${JSON.stringify(fixture.imageUrl ?? null)},
+        sortOrder: ${fixture.sortOrder ?? 0},
+        createdById: ${JSON.stringify(fixture.createdById)},
+        isPublished: ${fixture.isPublished ?? true},
+      },
+      select: { id: true },
+    });
+    return row.id;
+  `);
+  if (!id) {
+    throw new Error(
+      `createOwnedMaintenanceCategory: no id returned for ${fixture.slug}`
+    );
+  }
+  return id;
+}
+
+export type OwnedMaintenanceShowcaseFixture = {
+  nameEn: string;
+  nameAr: string;
+  categorySlug?: string | null;
+  createdById: string | null;
+  descriptionEn?: string | null;
+  descriptionAr?: string | null;
+  beforeImageUrl?: string;
+  afterImageUrl?: string;
+  isPublished?: boolean;
+};
+
+export function createOwnedMaintenanceShowcase(
+  fixture: OwnedMaintenanceShowcaseFixture
+): string {
+  const categoryLookup = fixture.categorySlug
+    ? `const category = await prisma.maintenanceCategory.findUniqueOrThrow({
+        where: { slug: ${JSON.stringify(fixture.categorySlug)} },
+        select: { id: true },
+      });`
+    : 'const category = null;';
+  const id = runInDbValue<string>(`
+    ${categoryLookup}
+    const row = await prisma.maintenanceShowcase.create({
+      data: {
+        nameEn: ${JSON.stringify(fixture.nameEn)},
+        nameAr: ${JSON.stringify(fixture.nameAr)},
+        descriptionEn: ${JSON.stringify(fixture.descriptionEn ?? null)},
+        descriptionAr: ${JSON.stringify(fixture.descriptionAr ?? null)},
+        beforeImageUrl: ${JSON.stringify(
+          fixture.beforeImageUrl ??
+            'https://res.cloudinary.com/demo-cloud/image/upload/v1712345678/colina/before.jpg'
+        )},
+        afterImageUrl: ${JSON.stringify(
+          fixture.afterImageUrl ??
+            'https://res.cloudinary.com/demo-cloud/image/upload/v1712345678/colina/after.jpg'
+        )},
+        categoryId: category ? category.id : null,
+        createdById: ${JSON.stringify(fixture.createdById)},
+        isPublished: ${fixture.isPublished ?? true},
+      },
+      select: { id: true },
+    });
+    return row.id;
+  `);
+  if (!id) {
+    throw new Error(
+      `createOwnedMaintenanceShowcase: no id returned for ${fixture.nameEn}`
+    );
+  }
+  return id;
+}
+
+export type StoredMaintenanceCategory = {
+  id: string;
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string | null;
+  descriptionAr: string | null;
+  imageUrl: string | null;
+  sortOrder: number;
+  createdById: string | null;
+  isPublished: boolean;
+};
+
+export type StoredMaintenanceShowcase = {
+  id: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string | null;
+  descriptionAr: string | null;
+  categoryId: string | null;
+  beforeImageUrl: string;
+  afterImageUrl: string;
+  createdById: string | null;
+  isPublished: boolean;
+};
+
+export function storedMaintenanceCategory(
+  slug: string
+): StoredMaintenanceCategory | null {
+  return runInDbValue<StoredMaintenanceCategory | null>(`
+    return prisma.maintenanceCategory.findUnique({
+      where: { slug: ${JSON.stringify(slug)} },
+      select: {
+        id: true,
+        slug: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionEn: true,
+        descriptionAr: true,
+        imageUrl: true,
+        sortOrder: true,
+        createdById: true,
+        isPublished: true,
+      },
+    });
+  `);
+}
+
+export function storedMaintenanceShowcase(
+  id: string
+): StoredMaintenanceShowcase | null {
+  return runInDbValue<StoredMaintenanceShowcase | null>(`
+    return prisma.maintenanceShowcase.findUnique({
+      where: { id: ${JSON.stringify(id)} },
+      select: {
+        id: true,
+        nameEn: true,
+        nameAr: true,
+        descriptionEn: true,
+        descriptionAr: true,
+        categoryId: true,
+        beforeImageUrl: true,
+        afterImageUrl: true,
+        createdById: true,
+        isPublished: true,
+      },
+    });
+  `);
+}
+
 export type AuditFixtureRow = {
   action: string;
   entity: string;
@@ -311,10 +477,46 @@ export function deleteEditorFixtures(tag = EDITOR_FIXTURE_TAG) {
       await prisma.machineCategory.deleteMany({
         where: { slug: { contains: ${JSON.stringify(tag)} } },
       });
+      // Maintenance: showcases reference categories with ON DELETE RESTRICT,
+      // so machines go first, then categories, then their audit rows. Showcase
+      // audit entities are keyed by cuid, not the tag, so collect their ids
+      // before deleting the rows.
+      const maintenanceShowcases =
+        await prisma.maintenanceShowcase.findMany({
+          where: {
+            OR: [
+              { nameEn: { contains: ${JSON.stringify(tag)} } },
+              { nameAr: { contains: ${JSON.stringify(tag)} } },
+              { category: { slug: { contains: ${JSON.stringify(tag)} } } },
+            ],
+          },
+          select: { id: true },
+        });
+      const showcaseEntities = maintenanceShowcases.map(
+        (showcase) => 'MaintenanceShowcase:' + showcase.id
+      );
+      await prisma.maintenanceShowcase.deleteMany({
+        where: { id: { in: maintenanceShowcases.map((row) => row.id) } },
+      });
+      await prisma.maintenanceCategory.deleteMany({
+        where: { slug: { contains: ${JSON.stringify(tag)} } },
+      });
       // Audit rows outlive their entity and their actor (the FK is SetNull),
-      // so the stage tag in the entity text is what makes them cleanable.
+      // so the stage tag (or the collected showcase entities) makes them
+      // cleanable.
       await prisma.auditLog.deleteMany({
-        where: { entity: { contains: ${JSON.stringify(tag)} } },
+        where: {
+          OR: [
+            { entity: { contains: ${JSON.stringify(tag)} } },
+            { entity: { in: showcaseEntities } },
+            {
+              details: {
+                path: ['search'],
+                string_contains: ${JSON.stringify(tag)},
+              },
+            },
+          ],
+        },
       });
     `);
   } catch {

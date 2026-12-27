@@ -77,6 +77,36 @@ export function findMissingCategoryTranslations(category: {
   return result;
 }
 
+export function findMissingMaintenanceCategoryTranslations(category: {
+  nameAr: string | null | undefined;
+  nameEn: string | null | undefined;
+  descriptionAr: string | null | undefined;
+  descriptionEn: string | null | undefined;
+}): MissingTranslations {
+  const result: MissingTranslations = { ar: [], en: [] };
+  addMissing(result, 'name', { ar: category.nameAr, en: category.nameEn });
+  addMissing(result, 'description', {
+    ar: category.descriptionAr,
+    en: category.descriptionEn,
+  });
+  return result;
+}
+
+export function findMissingMaintenanceShowcaseTranslations(showcase: {
+  nameAr: string | null | undefined;
+  nameEn: string | null | undefined;
+  descriptionAr: string | null | undefined;
+  descriptionEn: string | null | undefined;
+}): MissingTranslations {
+  const result: MissingTranslations = { ar: [], en: [] };
+  addMissing(result, 'name', { ar: showcase.nameAr, en: showcase.nameEn });
+  addMissing(result, 'description', {
+    ar: showcase.descriptionAr,
+    en: showcase.descriptionEn,
+  });
+  return result;
+}
+
 export function hasMissingTranslations(missing: MissingTranslations): boolean {
   return missing.ar.length > 0 || missing.en.length > 0;
 }

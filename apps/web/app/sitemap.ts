@@ -4,6 +4,8 @@ import { getPathname } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import {
   PUBLIC_CATEGORY_WHERE,
+  PUBLIC_MAINTENANCE_CATEGORY_WHERE,
+  PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
   PUBLIC_MACHINE_WHERE,
 } from '@/lib/public-content';
 import { getBaseUrl } from '@/lib/seo';
@@ -62,12 +64,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         select: { slug: true, updatedAt: true },
       }),
       prisma.maintenanceCategory.findMany({
+        where: PUBLIC_MAINTENANCE_CATEGORY_WHERE,
         select: { slug: true, updatedAt: true },
       }),
-      // Orphans have no public page, so they have no sitemap entry. The line
-      // slug comes from the relation, which is also the URL segment.
+      // Orphans have no public page, and a draft item or an item in a draft
+      // line is hidden from the public site, so neither has a sitemap entry.
+      // The line slug comes from the relation, which is also the URL segment.
       prisma.maintenanceShowcase.findMany({
-        where: { categoryId: { not: null } },
+        where: {
+          ...PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+          categoryId: { not: null },
+        },
         select: {
           id: true,
           updatedAt: true,

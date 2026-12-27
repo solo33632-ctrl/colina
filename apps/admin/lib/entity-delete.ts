@@ -4,10 +4,12 @@ import {
   buildSnapshot,
   CATEGORY_AUDIT_SPEC,
   MACHINE_AUDIT_SPEC,
+  MAINTENANCE_CATEGORY_AUDIT_SPEC,
+  SHOWCASE_AUDIT_SPEC,
 } from './audit-changes';
 import { auditActor } from './audit-actor';
 import { isAwaitingReview } from './awaiting-review';
-import { canModifyEntity } from './permissions';
+import { canModifyEntity, canModifyOwnedDraft } from './permissions';
 
 /**
  * The machine/category delete operations, extracted so Stage 4b's account
@@ -138,4 +140,158 @@ export async function deleteCategoryInTransaction(
     },
   });
   return { ok: true, slug: existing.slug };
+}
+
+// ---------------------------------------------------------------------------
+// Stage 7b: maintenance category / showcase delete helpers.
+//
+// Same shape as the catalogue helpers above, reused by the ordinary delete
+// actions, the Review queue reject actions and the delete-editor content plan.
+// Maintenance rows have a stricter editor rule: an EDITOR may delete only a
+// row it created while it is still unpublished. A published own row looks
+// exactly like a foreign/missing row (`not_found`).
+// ---------------------------------------------------------------------------
+
+export type DeleteMaintenanceShowcaseOutcome =
+  | {
+      ok: true;
+      id: string;
+      categorySlug: string | null;
+    }
+  | { ok: false; error: 'not_found' }
+  | { ok: false; error: 'not_pending' };
+
+export type DeleteMaintenanceShowcaseOptions = {
+  /** Review rejection only succeeds while the row is still pending. */
+  requirePending?: boolean;
+  auditAction?:
+    | 'MAINTENANCE_SHOWCASE_DELETE'
+    | 'MAINTENANCE_SHOWCASE_REJECT';
+};
+
+export async function deleteMaintenanceShowcaseInTransaction(
+  tx: Transaction,
+  id: string,
+  session: AdminSession,
+  options: DeleteMaintenanceShowcaseOptions = {}
+): Promise<DeleteMaintenanceShowcaseOutcome> {
+  const existing = await tx.maintenanceShowcase.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      nameEn: true,
+      nameAr: true,
+      categoryId: true,
+      category: { select: { nameEn: true, slug: true } },
+      descriptionEn: true,
+      descriptionAr: true,
+      beforeImageUrl: true,
+      afterImageUrl: true,
+      createdById: true,
+      isPublished: true,
+      createdBy: { select: { role: true } },
+    },
+  });
+  if (!existing) {
+    return { ok: false, error: 'not_found' };
+  }
+  if (options.requirePending && !isAwaitingReview(existing)) {
+    return { ok: false, error: 'not_pending' };
+  }
+  if (!canModifyOwnedDraft(session, existing)) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  await tx.maintenanceShowcase.delete({ where: { id } });
+  await tx.auditLog.create({
+    data: {
+      ...auditActor(session),
+      action: options.auditAction ?? 'MAINTENANCE_SHOWCASE_DELETE',
+      entity: `MaintenanceShowcase:${id}`,
+      details: buildSnapshot(
+        {
+          ...existing,
+          category: existing.category?.nameEn ?? existing.categoryId ?? null,
+        },
+        SHOWCASE_AUDIT_SPEC,
+        'delete'
+      ),
+    },
+  });
+  return {
+    ok: true,
+    id: existing.id,
+    categorySlug: existing.category?.slug ?? null,
+  };
+}
+
+export type DeleteMaintenanceCategoryOutcome =
+  | { ok: true; slug: string; showcaseIds: string[] }
+  | { ok: false; error: 'not_found' }
+  | { ok: false; error: 'not_pending' }
+  | { ok: false; error: 'has_items'; itemCount: number };
+
+export type DeleteMaintenanceCategoryOptions = {
+  /** Review rejection only succeeds while the row is still pending. */
+  requirePending?: boolean;
+  auditAction?:
+    | 'MAINTENANCE_CATEGORY_DELETE'
+    | 'MAINTENANCE_CATEGORY_REJECT';
+};
+
+export async function deleteMaintenanceCategoryInTransaction(
+  tx: Transaction,
+  id: string,
+  session: AdminSession,
+  options: DeleteMaintenanceCategoryOptions = {}
+): Promise<DeleteMaintenanceCategoryOutcome> {
+  const existing = await tx.maintenanceCategory.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      nameEn: true,
+      nameAr: true,
+      slug: true,
+      descriptionEn: true,
+      descriptionAr: true,
+      imageUrl: true,
+      sortOrder: true,
+      createdById: true,
+      isPublished: true,
+      createdBy: { select: { role: true } },
+      _count: { select: { items: true } },
+      items: { select: { id: true } },
+    },
+  });
+  if (!existing) {
+    return { ok: false, error: 'not_found' };
+  }
+  if (options.requirePending && !isAwaitingReview(existing)) {
+    return { ok: false, error: 'not_pending' };
+  }
+  if (!canModifyOwnedDraft(session, existing)) {
+    return { ok: false, error: 'not_found' };
+  }
+  if (existing._count.items > 0) {
+    return {
+      ok: false,
+      error: 'has_items',
+      itemCount: existing._count.items,
+    };
+  }
+
+  await tx.maintenanceCategory.delete({ where: { id } });
+  await tx.auditLog.create({
+    data: {
+      ...auditActor(session),
+      action: options.auditAction ?? 'MAINTENANCE_CATEGORY_DELETE',
+      entity: `MaintenanceCategory:${existing.slug}`,
+      details: buildSnapshot(existing, MAINTENANCE_CATEGORY_AUDIT_SPEC, 'delete'),
+    },
+  });
+  return {
+    ok: true,
+    slug: existing.slug,
+    showcaseIds: existing.items.map((item) => item.id),
+  };
 }

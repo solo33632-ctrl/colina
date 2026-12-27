@@ -22,7 +22,12 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 
 import sitemap, { revalidate } from '@/app/sitemap';
-import { PUBLIC_CATEGORY_WHERE, PUBLIC_MACHINE_WHERE } from './public-content';
+import {
+  PUBLIC_CATEGORY_WHERE,
+  PUBLIC_MAINTENANCE_CATEGORY_WHERE,
+  PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+  PUBLIC_MACHINE_WHERE,
+} from './public-content';
 
 const UPDATED = new Date('2026-01-02T03:04:05.000Z');
 
@@ -42,6 +47,56 @@ type MachineRow = {
 const categories: CategoryRow[] = [
   { slug: 'published-category', updatedAt: UPDATED, isPublished: true },
   { slug: 'draft-category', updatedAt: UPDATED, isPublished: false },
+];
+
+type MaintenanceCategoryRow = {
+  slug: string;
+  updatedAt: Date;
+  isPublished: boolean;
+};
+
+type MaintenanceShowcaseRow = {
+  id: string;
+  updatedAt: Date;
+  isPublished: boolean;
+  categoryId: string | null;
+  category: { slug: string; isPublished: boolean } | null;
+};
+
+const maintenanceCategories: MaintenanceCategoryRow[] = [
+  { slug: 'published-line', updatedAt: UPDATED, isPublished: true },
+  { slug: 'draft-line', updatedAt: UPDATED, isPublished: false },
+];
+
+const maintenanceShowcases: MaintenanceShowcaseRow[] = [
+  {
+    id: 'published-item',
+    updatedAt: UPDATED,
+    isPublished: true,
+    categoryId: 'cat-published',
+    category: { slug: 'published-line', isPublished: true },
+  },
+  {
+    id: 'draft-item',
+    updatedAt: UPDATED,
+    isPublished: false,
+    categoryId: 'cat-published',
+    category: { slug: 'published-line', isPublished: true },
+  },
+  {
+    id: 'item-in-draft-line',
+    updatedAt: UPDATED,
+    isPublished: true,
+    categoryId: 'cat-draft',
+    category: { slug: 'draft-line', isPublished: false },
+  },
+  {
+    id: 'orphan-item',
+    updatedAt: UPDATED,
+    isPublished: true,
+    categoryId: null,
+    category: null,
+  },
 ];
 
 const machines: MachineRow[] = [
@@ -94,8 +149,40 @@ beforeEach(() => {
         )
         .map(({ slug, updatedAt }) => ({ slug, updatedAt }))
   );
-  db.maintenanceCategoryFindMany.mockResolvedValue([]);
-  db.maintenanceShowcaseFindMany.mockResolvedValue([]);
+  db.maintenanceCategoryFindMany.mockImplementation(
+    ({ where }: { where: { isPublished?: boolean } }) =>
+      maintenanceCategories
+        .filter((row) => !where.isPublished || row.isPublished)
+        .map(({ slug, updatedAt }) => ({ slug, updatedAt }))
+  );
+  db.maintenanceShowcaseFindMany.mockImplementation(
+    ({
+      where,
+    }: {
+      where: {
+        isPublished?: boolean;
+        categoryId?: { not?: string | null };
+        category?: { is?: { isPublished?: boolean } };
+      };
+    }) =>
+      maintenanceShowcases
+        .filter((row) => !where.isPublished || row.isPublished)
+        .filter(
+          (row) =>
+            !where.category?.is?.isPublished ||
+            row.category?.isPublished === true
+        )
+        .filter(
+          (row) =>
+            where.categoryId?.not === undefined ||
+            row.categoryId !== where.categoryId.not
+        )
+        .map((row) => ({
+          id: row.id,
+          updatedAt: row.updatedAt,
+          category: row.category ? { slug: row.category.slug } : null,
+        }))
+  );
 });
 
 describe('sitemap', () => {
@@ -149,6 +236,33 @@ describe('sitemap', () => {
     expect(db.machineFindMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: PUBLIC_MACHINE_WHERE })
     );
+    expect(db.maintenanceCategoryFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: PUBLIC_MAINTENANCE_CATEGORY_WHERE })
+    );
+    expect(db.maintenanceShowcaseFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          ...PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+          categoryId: { not: null },
+        },
+      })
+    );
+  });
+
+  it('lists published maintenance lines and machines only', async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    const joined = urls.join('\n');
+
+    expect(urls).toContain(
+      'https://web.example.test/en/maintenance/published-line'
+    );
+    expect(urls).toContain(
+      'https://web.example.test/ar/maintenance/published-line/published-item'
+    );
+    expect(joined).not.toContain('draft-line');
+    expect(joined).not.toContain('draft-item');
+    expect(joined).not.toContain('item-in-draft-line');
+    expect(joined).not.toContain('orphan-item');
   });
 
   it('adds both locale alternates and lastModified from updatedAt', async () => {

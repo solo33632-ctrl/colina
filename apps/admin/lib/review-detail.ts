@@ -13,9 +13,15 @@ export type ReviewLastEdit = {
   at: Date;
 };
 
+export type ReviewEditAction =
+  | 'MACHINE_UPDATE'
+  | 'CATEGORY_UPDATE'
+  | 'MAINTENANCE_CATEGORY_UPDATE'
+  | 'MAINTENANCE_SHOWCASE_UPDATE';
+
 export async function loadLastReviewEdit(
   entity: string,
-  action: 'MACHINE_UPDATE' | 'CATEGORY_UPDATE'
+  action: ReviewEditAction
 ): Promise<ReviewLastEdit | null> {
   const row = await prisma.auditLog.findFirst({
     where: { entity, action },

@@ -7,11 +7,15 @@ import {
   buildChanges,
   CATEGORY_AUDIT_SPEC,
   MACHINE_AUDIT_SPEC,
+  MAINTENANCE_CATEGORY_AUDIT_SPEC,
+  SHOWCASE_AUDIT_SPEC,
 } from '../audit-changes';
 import { awaitingReviewWhere } from '../awaiting-review';
 import {
   deleteCategoryInTransaction,
   deleteMachineInTransaction,
+  deleteMaintenanceCategoryInTransaction,
+  deleteMaintenanceShowcaseInTransaction,
 } from '../entity-delete';
 import { requirePermission } from '../permissions';
 import { revalidateWebPaths } from '../revalidate-web';
@@ -255,6 +259,254 @@ export async function rejectCategory(
     return { ok: true, slug: deleted.slug };
   } catch (error) {
     console.error('[admin] rejectCategory failed:', error);
+    return { ok: false, error: 'server_error' };
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Stage 7b: the same approve/reject flow for editor-submitted maintenance
+// categories and maintenance machines (MaintenanceShowcase). They share the
+// pending predicate, audit allowlists, delete helpers and revalidation hooks
+// with the catalogue actions above.
+// ---------------------------------------------------------------------------
+
+function maintenanceShowcasePaths(
+  categorySlug: string | null,
+  id?: string
+): string[] {
+  const paths = ['/', '/maintenance'];
+  if (categorySlug) {
+    paths.push(`/maintenance/${categorySlug}`);
+    if (id) {
+      paths.push(`/maintenance/${categorySlug}/${id}`);
+    }
+  }
+  return paths;
+}
+
+export async function approveMaintenanceCategory(
+  id: string
+): Promise<ActionResult<{ slug: string }>> {
+  const session = await requirePermission('review:manage');
+  if (!session) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  const validId = parsedId(id);
+  if (!validId) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  try {
+    const outcome = await prisma.$transaction(async (tx) => {
+      const existing = await tx.maintenanceCategory.findFirst({
+        where: { id: validId, ...awaitingReviewWhere },
+        select: {
+          id: true,
+          nameEn: true,
+          nameAr: true,
+          slug: true,
+          isPublished: true,
+          items: {
+            where: { isPublished: true },
+            select: { id: true },
+          },
+        },
+      });
+      if (!existing) {
+        return { status: 'not_pending' as const };
+      }
+
+      const before = {
+        nameEn: existing.nameEn,
+        nameAr: existing.nameAr,
+        slug: existing.slug,
+        isPublished: existing.isPublished,
+      };
+      const after = { ...before, isPublished: true };
+
+      await tx.maintenanceCategory.update({
+        where: { id: existing.id },
+        data: { isPublished: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          ...auditActor(session),
+          action: 'MAINTENANCE_CATEGORY_APPROVE',
+          entity: `MaintenanceCategory:${existing.slug}`,
+          details: buildChanges(
+            before,
+            after,
+            MAINTENANCE_CATEGORY_AUDIT_SPEC
+          ),
+        },
+      });
+
+      return {
+        status: 'ok' as const,
+        slug: existing.slug,
+        showcaseIds: existing.items.map((item) => item.id),
+      };
+    });
+
+    if (outcome.status === 'not_pending') {
+      return { ok: false, error: 'not_pending' };
+    }
+
+    revalidateWebPaths([
+      '/',
+      '/maintenance',
+      `/maintenance/${outcome.slug}`,
+      ...outcome.showcaseIds.map(
+        (showcaseId) => `/maintenance/${outcome.slug}/${showcaseId}`
+      ),
+    ]);
+    return { ok: true, slug: outcome.slug };
+  } catch (error) {
+    console.error('[admin] approveMaintenanceCategory failed:', error);
+    return { ok: false, error: 'server_error' };
+  }
+}
+
+export async function approveMaintenanceShowcase(
+  id: string
+): Promise<ActionResult<{ id: string }>> {
+  const session = await requirePermission('review:manage');
+  if (!session) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  const validId = parsedId(id);
+  if (!validId) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  try {
+    const outcome = await prisma.$transaction(async (tx) => {
+      const existing = await tx.maintenanceShowcase.findFirst({
+        where: { id: validId, ...awaitingReviewWhere },
+        select: {
+          id: true,
+          nameEn: true,
+          nameAr: true,
+          isPublished: true,
+          category: { select: { slug: true } },
+        },
+      });
+      if (!existing) {
+        return { status: 'not_pending' as const };
+      }
+
+      const before = {
+        nameEn: existing.nameEn,
+        nameAr: existing.nameAr,
+        isPublished: existing.isPublished,
+      };
+      const after = { ...before, isPublished: true };
+
+      await tx.maintenanceShowcase.update({
+        where: { id: existing.id },
+        data: { isPublished: true },
+      });
+      await tx.auditLog.create({
+        data: {
+          ...auditActor(session),
+          action: 'MAINTENANCE_SHOWCASE_APPROVE',
+          entity: `MaintenanceShowcase:${existing.id}`,
+          details: buildChanges(before, after, SHOWCASE_AUDIT_SPEC),
+        },
+      });
+
+      return {
+        status: 'ok' as const,
+        id: existing.id,
+        categorySlug: existing.category?.slug ?? null,
+      };
+    });
+
+    if (outcome.status === 'not_pending') {
+      return { ok: false, error: 'not_pending' };
+    }
+
+    revalidateWebPaths(
+      maintenanceShowcasePaths(outcome.categorySlug, outcome.id)
+    );
+    return { ok: true, id: outcome.id };
+  } catch (error) {
+    console.error('[admin] approveMaintenanceShowcase failed:', error);
+    return { ok: false, error: 'server_error' };
+  }
+}
+
+export async function rejectMaintenanceShowcase(
+  id: string
+): Promise<ActionResult<{ id: string }>> {
+  const session = await requirePermission('review:manage');
+  if (!session) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  const validId = parsedId(id);
+  if (!validId) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  try {
+    const deleted = await prisma.$transaction((tx) =>
+      deleteMaintenanceShowcaseInTransaction(tx, validId, session, {
+        requirePending: true,
+        auditAction: 'MAINTENANCE_SHOWCASE_REJECT',
+      })
+    );
+    if (!deleted.ok) {
+      return { ok: false, error: deleted.error };
+    }
+
+    revalidateWebPaths(
+      maintenanceShowcasePaths(deleted.categorySlug, deleted.id)
+    );
+    return { ok: true, id: deleted.id };
+  } catch (error) {
+    console.error('[admin] rejectMaintenanceShowcase failed:', error);
+    return { ok: false, error: 'server_error' };
+  }
+}
+
+export async function rejectMaintenanceCategory(
+  id: string
+): Promise<ActionResult<{ slug: string }>> {
+  const session = await requirePermission('review:manage');
+  if (!session) {
+    return { ok: false, error: 'unauthorized' };
+  }
+  const validId = parsedId(id);
+  if (!validId) {
+    return { ok: false, error: 'not_found' };
+  }
+
+  try {
+    const deleted = await prisma.$transaction((tx) =>
+      deleteMaintenanceCategoryInTransaction(tx, validId, session, {
+        requirePending: true,
+        auditAction: 'MAINTENANCE_CATEGORY_REJECT',
+      })
+    );
+    if (!deleted.ok) {
+      return deleted.error === 'has_items'
+        ? {
+            ok: false,
+            error: deleted.error,
+            itemCount: deleted.itemCount,
+          }
+        : { ok: false, error: deleted.error };
+    }
+
+    revalidateWebPaths([
+      '/',
+      '/maintenance',
+      `/maintenance/${deleted.slug}`,
+    ]);
+    return { ok: true, slug: deleted.slug };
+  } catch (error) {
+    console.error('[admin] rejectMaintenanceCategory failed:', error);
     return { ok: false, error: 'server_error' };
   }
 }

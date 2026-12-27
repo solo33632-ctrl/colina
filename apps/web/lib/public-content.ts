@@ -15,3 +15,15 @@ export const PUBLIC_MACHINE_WHERE = {
   isPublished: true,
   category: { isPublished: true },
 } satisfies Prisma.MachineWhereInput;
+
+// Stage 7b: the same rule for the maintenance section. A maintenance line is
+// public only when published; a maintenance machine is public only when it and
+// the line it belongs to are both published (an orphan with no line is hidden).
+export const PUBLIC_MAINTENANCE_CATEGORY_WHERE = {
+  isPublished: true,
+} satisfies Prisma.MaintenanceCategoryWhereInput;
+
+export const PUBLIC_MAINTENANCE_SHOWCASE_WHERE = {
+  isPublished: true,
+  category: { is: { isPublished: true } },
+} satisfies Prisma.MaintenanceShowcaseWhereInput;

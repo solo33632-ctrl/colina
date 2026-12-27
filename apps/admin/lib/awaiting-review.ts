@@ -40,19 +40,33 @@ export function isAwaitingReview(row: AwaitingReviewRow): boolean {
 export type AwaitingReviewCounts = {
   machines: number;
   categories: number;
+  maintenanceCategories: number;
+  maintenanceShowcases: number;
   total: number;
 };
 
 /**
  * Pending counts for the sidebar badge, dashboard card and Review tabs.
  *
- * Two `count` queries and no rows: the shell is dynamic because the session
- * comes from a cookie, so this stays cheap on every admin request.
+ * Four `count` queries and no rows: the shell is dynamic because the session
+ * comes from a cookie, so this stays cheap on every admin request. All four
+ * use the same `awaitingReviewWhere` predicate, so the counts can never drift
+ * from the queues or the pending-only review actions.
  */
 export async function countAwaitingReview(): Promise<AwaitingReviewCounts> {
-  const [machines, categories] = await Promise.all([
-    prisma.machine.count({ where: awaitingReviewWhere }),
-    prisma.machineCategory.count({ where: awaitingReviewWhere }),
-  ]);
-  return { machines, categories, total: machines + categories };
+  const [machines, categories, maintenanceCategories, maintenanceShowcases] =
+    await Promise.all([
+      prisma.machine.count({ where: awaitingReviewWhere }),
+      prisma.machineCategory.count({ where: awaitingReviewWhere }),
+      prisma.maintenanceCategory.count({ where: awaitingReviewWhere }),
+      prisma.maintenanceShowcase.count({ where: awaitingReviewWhere }),
+    ]);
+  return {
+    machines,
+    categories,
+    maintenanceCategories,
+    maintenanceShowcases,
+    total:
+      machines + categories + maintenanceCategories + maintenanceShowcases,
+  };
 }

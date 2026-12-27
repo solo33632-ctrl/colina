@@ -8,6 +8,7 @@ import { DeleteButton } from '@/components/delete-button';
 import { ShowcaseForm } from '@/components/showcase-form';
 import { deleteShowcase } from '@/lib/actions/showcase';
 import { sectionMetadata } from '@/lib/metadata';
+import { canModifyOwnedDraft } from '@/lib/permissions';
 import { guardPage } from '@/lib/page-guard';
 
 export async function generateMetadata({
@@ -24,7 +25,7 @@ type Props = {
 };
 
 export default async function EditMaintenanceShowcasePage({ params }: Props) {
-  await guardPage('maintenance-showcase:write');
+  const session = await guardPage('maintenance-showcase:write');
   const { id } = await params;
   const locale = await getLocale();
   const nav = await getTranslations('Nav');
@@ -39,6 +40,11 @@ export default async function EditMaintenanceShowcasePage({ params }: Props) {
     }),
   ]);
   if (!showcase) {
+    notFound();
+  }
+  // Stage 7b: an editor may open only its own still-unpublished draft. A
+  // published own row or someone else's row looks like a missing row.
+  if (!canModifyOwnedDraft(session, showcase)) {
     notFound();
   }
 
@@ -59,6 +65,7 @@ export default async function EditMaintenanceShowcasePage({ params }: Props) {
           mode="edit"
           showcaseId={showcase.id}
           categories={categories}
+          canPublish={session.user.role === 'SUPER_ADMIN'}
           defaultValues={{
             nameAr: showcase.nameAr,
             nameEn: showcase.nameEn,
@@ -69,6 +76,7 @@ export default async function EditMaintenanceShowcasePage({ params }: Props) {
             descriptionEn: showcase.descriptionEn ?? '',
             beforeImageUrl: showcase.beforeImageUrl,
             afterImageUrl: showcase.afterImageUrl,
+            isPublished: showcase.isPublished,
           }}
         />
         <DeleteButton

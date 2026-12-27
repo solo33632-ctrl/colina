@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Card } from '@/components/ui/card';
 import { Field, inputClasses } from './form-fields';
 import { FormActions } from './form-actions';
+import { PublishStatusBadge } from './publish-status-badge';
 import { UploadField } from './upload-field';
 import { createShowcase, updateShowcase } from '@/lib/actions/showcase';
 import { showcaseMessages } from '@/lib/actions/validation-messages';
@@ -24,6 +25,8 @@ type ShowcaseFormProps = {
   showcaseId?: string;
   categories: MaintenanceCategoryOption[];
   defaultValues?: ShowcaseInput;
+  /** A full admin sees the publish switch; an editor sees the review note. */
+  canPublish: boolean;
 };
 
 export function ShowcaseForm({
@@ -31,12 +34,20 @@ export function ShowcaseForm({
   showcaseId,
   categories,
   defaultValues,
+  canPublish,
 }: ShowcaseFormProps) {
   const t = useTranslations('MaintenanceShowcase');
   const common = useTranslations('Common');
   const locale = useLocale();
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Existing showcase id lets the server verify ownership and draft state;
+  // create has none.
+  const uploadTarget = {
+    kind: 'maintenance-showcase' as const,
+    ...(showcaseId ? { id: showcaseId } : {}),
+  };
 
   const schema = useMemo(() => showcaseInputSchema(showcaseMessages(t)), [t]);
 
@@ -58,11 +69,13 @@ export function ShowcaseForm({
       descriptionEn: '',
       beforeImageUrl: '',
       afterImageUrl: '',
+      isPublished: canPublish,
     },
   });
 
   const beforeValue = useWatch({ control, name: 'beforeImageUrl' });
   const afterValue = useWatch({ control, name: 'afterImageUrl' });
+  const isPublishedValue = useWatch({ control, name: 'isPublished' });
 
   async function onSubmit(values: ShowcaseInput) {
     setFormError(null);
@@ -86,7 +99,9 @@ export function ShowcaseForm({
     setFormError(
       result.error === 'unauthorized'
         ? common('errors.sessionExpired')
-        : common('errors.saveFailed')
+        : result.error === 'not_found'
+          ? common('errors.notFound')
+          : common('errors.saveFailed')
     );
   }
 
@@ -132,6 +147,44 @@ export function ShowcaseForm({
               </p>
             ) : null}
           </div>
+        </Card>
+        <Card title={common('visibility')}>
+          {canPublish ? (
+            <>
+              <label
+                htmlFor="showcase-published"
+                className="flex w-fit cursor-pointer items-center gap-3"
+              >
+                <div className="relative grid place-items-center">
+                  <input
+                    id="showcase-published"
+                    type="checkbox"
+                    className="peer sr-only"
+                    {...register('isPublished')}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none relative h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-brand-700 after:absolute after:top-0.5 after:start-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600"
+                  />
+                </div>
+                <span className="text-sm font-medium text-stone-900">
+                  {t('form.publish')}
+                </span>
+              </label>
+              <p className="mt-2 text-sm text-stone-500">
+                {t('form.publishHelp')}
+              </p>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <PublishStatusBadge published={Boolean(isPublishedValue)}>
+                {isPublishedValue ? common('published') : common('draft')}
+              </PublishStatusBadge>
+              <p className="text-sm text-stone-600">
+                {t('form.editorDraftNote')}
+              </p>
+            </div>
+          )}
         </Card>
         <Card title={common('sectionArabic')}>
           <div dir="rtl" className="grid gap-5">
@@ -206,7 +259,7 @@ export function ShowcaseForm({
               <UploadField
                 id="showcase-before"
                 kind="image"
-                target={{ kind: 'other' }}
+                target={uploadTarget}
                 value={beforeValue ?? ''}
                 onUploaded={(url) => {
                   setValue('beforeImageUrl', url, {
@@ -235,7 +288,7 @@ export function ShowcaseForm({
               <UploadField
                 id="showcase-after"
                 kind="image"
-                target={{ kind: 'other' }}
+                target={uploadTarget}
                 value={afterValue ?? ''}
                 onUploaded={(url) => {
                   setValue('afterImageUrl', url, {

@@ -53,7 +53,9 @@ const STORED = {
   nameEn: 'Filling job',
   nameAr: 'عمل التعبئة',
   categoryId: 'cat-2',
-  category: { nameEn: 'Packaging line' },
+  category: { nameEn: 'Packaging line', slug: 'packaging-line' },
+  isPublished: true,
+  createdById: 'admin-1',
   descriptionEn: 'New description',
   descriptionAr: 'الوصف الجديد',
   beforeImageUrl:
@@ -153,11 +155,13 @@ describe('updateShowcase', () => {
         nameEn: true,
         nameAr: true,
         categoryId: true,
-        category: { select: { nameEn: true } },
+        category: { select: { nameEn: true, slug: true } },
         descriptionEn: true,
         descriptionAr: true,
         beforeImageUrl: true,
         afterImageUrl: true,
+        isPublished: true,
+        createdById: true,
       },
     });
   });
@@ -166,7 +170,7 @@ describe('updateShowcase', () => {
     doubles().showcase.findUnique.mockResolvedValue({
       ...STORED,
       categoryId: 'cat-1',
-      category: { nameEn: 'Bottling line' },
+      category: { nameEn: 'Bottling line', slug: 'bottling-line' },
       descriptionEn: 'Old description',
       beforeImageUrl:
         'https://res.cloudinary.com/test-cloud/image/upload/before-a.png',

@@ -31,7 +31,22 @@ export async function generateMetadata({
 
 const PAGE_SIZE = 20;
 
-type Tab = 'machines' | 'categories';
+type Tab =
+  | 'machines'
+  | 'categories'
+  | 'maintenance-categories'
+  | 'maintenance-showcases';
+
+const TABS: readonly Tab[] = [
+  'machines',
+  'categories',
+  'maintenance-categories',
+  'maintenance-showcases',
+];
+
+function parseTab(value: string | undefined): Tab {
+  return TABS.includes(value as Tab) ? (value as Tab) : 'machines';
+}
 
 type Props = {
   searchParams: Promise<{
@@ -51,7 +66,7 @@ export default async function ReviewPage({ searchParams }: Props) {
   const common = await getTranslations('Common');
   const params = await searchParams;
 
-  const tab: Tab = params.tab === 'categories' ? 'categories' : 'machines';
+  const tab = parseTab(params.tab);
   const query = (params.q ?? '').trim();
   const editorId = (params.editor ?? '').trim();
   const isFiltered = query.length > 0 || editorId.length > 0;
@@ -80,7 +95,11 @@ export default async function ReviewPage({ searchParams }: Props) {
 
   const total = await (tab === 'machines'
     ? prisma.machine.count({ where })
-    : prisma.machineCategory.count({ where }));
+    : tab === 'categories'
+      ? prisma.machineCategory.count({ where })
+      : tab === 'maintenance-categories'
+        ? prisma.maintenanceCategory.count({ where })
+        : prisma.maintenanceShowcase.count({ where }));
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const parsed = Number.parseInt(params.page ?? '', 10);
@@ -158,6 +177,63 @@ export default async function ReviewPage({ searchParams }: Props) {
     );
   };
 
+  const commonTailColumns = <
+    Row extends {
+      id: string;
+      updatedAt: Date;
+      createdBy: { name: string | null; email: string } | null;
+    },
+  >(
+    detailHref: (row: Row) => string
+  ): AdminTableColumn<Row>[] => [
+    {
+      key: 'submittedBy',
+      header: t('columns.submittedBy'),
+      className: 'hidden lg:table-cell',
+      render: submitter,
+    },
+    {
+      key: 'updated',
+      header: t('columns.lastUpdated'),
+      className: 'whitespace-nowrap text-stone-600',
+      render: (row) => formatDateTime(row.updatedAt, locale),
+    },
+    {
+      key: 'status',
+      header: t('columns.status'),
+      className: 'whitespace-nowrap',
+      render: () => <StatusPill tone="warning">{t('status')}</StatusPill>,
+    },
+    {
+      key: 'actions',
+      header: common('actions'),
+      className: 'text-end',
+      render: (row) => (
+        <Link
+          href={detailHref(row)}
+          className="rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          {t('columns.review')}
+        </Link>
+      ),
+    },
+  ];
+
+  const emptyMessages: Record<Tab, string> = {
+    machines: t('empty.machines'),
+    categories: t('empty.categories'),
+    'maintenance-categories': t('empty.maintenanceCategories'),
+    'maintenance-showcases': t('empty.maintenanceShowcases'),
+  };
+
+  const tabLabels: Record<Tab, string> = {
+    machines: t('tabs.machines'),
+    categories: t('tabs.categories'),
+    'maintenance-categories': t('tabs.maintenanceCategories'),
+    'maintenance-showcases': t('tabs.maintenanceShowcases'),
+  };
+
+  const tableLabel = tabLabels[tab];
   let table: ReactNode;
 
   if (tab === 'machines') {
@@ -204,50 +280,20 @@ export default async function ReviewPage({ searchParams }: Props) {
             ? row.category.nameAr || row.category.nameEn
             : row.category.nameEn || row.category.nameAr,
       },
-      {
-        key: 'submittedBy',
-        header: t('columns.submittedBy'),
-        className: 'hidden lg:table-cell',
-        render: submitter,
-      },
-      {
-        key: 'updated',
-        header: t('columns.lastUpdated'),
-        className: 'whitespace-nowrap text-stone-600',
-        render: (row) => formatDateTime(row.updatedAt, locale),
-      },
-      {
-        key: 'status',
-        header: t('columns.status'),
-        className: 'whitespace-nowrap',
-        render: () => <StatusPill tone="warning">{t('status')}</StatusPill>,
-      },
-      {
-        key: 'actions',
-        header: common('actions'),
-        className: 'text-end',
-        render: (row) => (
-          <Link
-            href={`/review/machines/${row.id}`}
-            className="rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            {t('columns.review')}
-          </Link>
-        ),
-      },
+      ...commonTailColumns<MachineRow>((row) => `/review/machines/${row.id}`),
     ];
 
     table =
       machines.length === 0 ? (
         <ListEmptyState
-          message={isFiltered ? t('noResults') : t('empty.machines')}
+          message={isFiltered ? t('noResults') : emptyMessages[tab]}
           clearHref={isFiltered ? clearHref : undefined}
           clearLabel={isFiltered ? t('clearFilters') : undefined}
         />
       ) : (
         <>
           <AdminTable
-            label={t('tabs.machines')}
+            label={tableLabel}
             columns={columns}
             rows={machines}
             rowKey={(row) => row.id}
@@ -259,7 +305,7 @@ export default async function ReviewPage({ searchParams }: Props) {
           />
         </>
       );
-  } else {
+  } else if (tab === 'categories') {
     const categories = await prisma.machineCategory.findMany({
       where,
       orderBy: { updatedAt: 'desc' },
@@ -283,52 +329,151 @@ export default async function ReviewPage({ searchParams }: Props) {
         header: common('name'),
         render: (row) => nameCell(row, `/review/categories/${row.id}`),
       },
-      {
-        key: 'submittedBy',
-        header: t('columns.submittedBy'),
-        className: 'hidden lg:table-cell',
-        render: submitter,
-      },
-      {
-        key: 'updated',
-        header: t('columns.lastUpdated'),
-        className: 'whitespace-nowrap text-stone-600',
-        render: (row) => formatDateTime(row.updatedAt, locale),
-      },
-      {
-        key: 'status',
-        header: t('columns.status'),
-        className: 'whitespace-nowrap',
-        render: () => <StatusPill tone="warning">{t('status')}</StatusPill>,
-      },
-      {
-        key: 'actions',
-        header: common('actions'),
-        className: 'text-end',
-        render: (row) => (
-          <Link
-            href={`/review/categories/${row.id}`}
-            className="rounded text-sm font-medium text-brand-700 hover:text-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            {t('columns.review')}
-          </Link>
-        ),
-      },
+      ...commonTailColumns<CategoryRow>(
+        (row) => `/review/categories/${row.id}`
+      ),
     ];
 
     table =
       categories.length === 0 ? (
         <ListEmptyState
-          message={isFiltered ? t('noResults') : t('empty.categories')}
+          message={isFiltered ? t('noResults') : emptyMessages[tab]}
           clearHref={isFiltered ? clearHref : undefined}
           clearLabel={isFiltered ? t('clearFilters') : undefined}
         />
       ) : (
         <>
           <AdminTable
-            label={t('tabs.categories')}
+            label={tableLabel}
             columns={columns}
             rows={categories}
+            rowKey={(row) => row.id}
+          />
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            buildHref={pageHref}
+          />
+        </>
+      );
+  } else if (tab === 'maintenance-categories') {
+    const categories = await prisma.maintenanceCategory.findMany({
+      where,
+      orderBy: { updatedAt: 'desc' },
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
+      include: {
+        createdBy: { select: { name: true, email: true } },
+        _count: { select: { items: true } },
+      },
+    });
+    type MaintenanceCategoryRow = (typeof categories)[number];
+
+    const columns: AdminTableColumn<MaintenanceCategoryRow>[] = [
+      {
+        key: 'thumbnail',
+        header: common('thumbnail'),
+        className: 'w-14',
+        render: (row) => (
+          <AdminThumb src={row.imageUrl} name={primaryName(row)} />
+        ),
+      },
+      {
+        key: 'name',
+        header: common('name'),
+        render: (row) =>
+          nameCell(row, `/review/maintenance-categories/${row.id}`),
+      },
+      {
+        key: 'items',
+        header: t('columns.items'),
+        className: 'hidden md:table-cell text-stone-600',
+        render: (row) => formatNumber(row._count.items, locale),
+      },
+      ...commonTailColumns<MaintenanceCategoryRow>(
+        (row) => `/review/maintenance-categories/${row.id}`
+      ),
+    ];
+
+    table =
+      categories.length === 0 ? (
+        <ListEmptyState
+          message={isFiltered ? t('noResults') : emptyMessages[tab]}
+          clearHref={isFiltered ? clearHref : undefined}
+          clearLabel={isFiltered ? t('clearFilters') : undefined}
+        />
+      ) : (
+        <>
+          <AdminTable
+            label={tableLabel}
+            columns={columns}
+            rows={categories}
+            rowKey={(row) => row.id}
+          />
+          <ListPagination
+            page={page}
+            totalPages={totalPages}
+            buildHref={pageHref}
+          />
+        </>
+      );
+  } else {
+    const showcases = await prisma.maintenanceShowcase.findMany({
+      where,
+      orderBy: { updatedAt: 'desc' },
+      take: PAGE_SIZE,
+      skip: (page - 1) * PAGE_SIZE,
+      include: {
+        category: { select: { nameEn: true, nameAr: true } },
+        createdBy: { select: { name: true, email: true } },
+      },
+    });
+    type MaintenanceShowcaseRow = (typeof showcases)[number];
+
+    const columns: AdminTableColumn<MaintenanceShowcaseRow>[] = [
+      {
+        key: 'thumbnail',
+        header: common('thumbnail'),
+        className: 'w-14',
+        render: (row) => (
+          <AdminThumb src={row.beforeImageUrl} name={primaryName(row)} />
+        ),
+      },
+      {
+        key: 'name',
+        header: common('name'),
+        render: (row) =>
+          nameCell(row, `/review/maintenance-showcases/${row.id}`),
+      },
+      {
+        key: 'category',
+        header: t('detail.category'),
+        className: 'hidden md:table-cell',
+        render: (row) =>
+          row.category
+            ? locale === 'ar'
+              ? row.category.nameAr || row.category.nameEn
+              : row.category.nameEn || row.category.nameAr
+            : common('none'),
+      },
+      ...commonTailColumns<MaintenanceShowcaseRow>(
+        (row) => `/review/maintenance-showcases/${row.id}`
+      ),
+    ];
+
+    table =
+      showcases.length === 0 ? (
+        <ListEmptyState
+          message={isFiltered ? t('noResults') : emptyMessages[tab]}
+          clearHref={isFiltered ? clearHref : undefined}
+          clearLabel={isFiltered ? t('clearFilters') : undefined}
+        />
+      ) : (
+        <>
+          <AdminTable
+            label={tableLabel}
+            columns={columns}
+            rows={showcases}
             rowKey={(row) => row.id}
           />
           <ListPagination
@@ -343,6 +488,16 @@ export default async function ReviewPage({ searchParams }: Props) {
   const tabs: { id: Tab; label: string; count: number }[] = [
     { id: 'machines', label: t('tabs.machines'), count: counts.machines },
     { id: 'categories', label: t('tabs.categories'), count: counts.categories },
+    {
+      id: 'maintenance-categories',
+      label: t('tabs.maintenanceCategories'),
+      count: counts.maintenanceCategories,
+    },
+    {
+      id: 'maintenance-showcases',
+      label: t('tabs.maintenanceShowcases'),
+      count: counts.maintenanceShowcases,
+    },
   ];
 
   return (

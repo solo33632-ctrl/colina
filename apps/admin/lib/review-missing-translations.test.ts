@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   findMissingCategoryTranslations,
   findMissingMachineTranslations,
+  findMissingMaintenanceCategoryTranslations,
+  findMissingMaintenanceShowcaseTranslations,
   hasMissingTranslations,
 } from './review-missing-translations';
 
@@ -83,5 +85,51 @@ describe('review missing translations', () => {
       ar: ['name'],
       en: ['description'],
     });
+  });
+
+  it('checks maintenance category and maintenance machine name and description', () => {
+    expect(
+      findMissingMaintenanceCategoryTranslations({
+        nameAr: 'تصنيف صيانة',
+        nameEn: 'Maintenance category',
+        descriptionAr: 'وصف',
+        descriptionEn: 'Description',
+      })
+    ).toEqual({ ar: [], en: [] });
+
+    expect(
+      findMissingMaintenanceCategoryTranslations({
+        nameAr: '',
+        nameEn: 'Maintenance category',
+        descriptionAr: null,
+        descriptionEn: '  ',
+      })
+    ).toEqual({
+      ar: ['name', 'description'],
+      en: ['description'],
+    });
+
+    expect(
+      findMissingMaintenanceShowcaseTranslations({
+        nameAr: 'ماكينة صيانة',
+        nameEn: 'Maintenance machine',
+        descriptionAr: undefined,
+        descriptionEn: 'Description',
+      })
+    ).toEqual({
+      ar: ['description'],
+      en: [],
+    });
+
+    expect(
+      hasMissingTranslations(
+        findMissingMaintenanceShowcaseTranslations({
+          nameAr: 'ماكينة صيانة',
+          nameEn: 'Maintenance machine',
+          descriptionAr: 'وصف',
+          descriptionEn: 'Description',
+        })
+      )
+    ).toBe(false);
   });
 });

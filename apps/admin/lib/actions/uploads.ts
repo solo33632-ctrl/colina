@@ -5,6 +5,7 @@ import type { AdminSession } from '../admin-action';
 import type { ActionResult } from '../admin-action';
 import {
   canModifyEntity,
+  canModifyOwnedDraft,
   requirePermission,
   type Capability,
 } from '../permissions';
@@ -26,11 +27,13 @@ import {
 import { fileContentMatchesDeclaration } from '../file-signature';
 
 // Cloudinary upload Server Actions for the admin panel. Each action:
-//   - parses the target context the form sent (machine, category or other),
-//   - requires the matching capability: `uploads:machine-media` for the two
-//     entity kinds an editor owns, `uploads:other` for every other form,
-//   - for an existing machine/category target, loads the row and applies the
-//     same ownership rule as edit/delete (a guessed id is refused),
+//   - parses the target context the form sent (machine, category, maintenance
+//     category/showcase or other),
+//   - requires the matching capability: `uploads:machine-media` for every
+//     entity kind an editor owns, `uploads:other` for every other form,
+//   - for an existing entity target, loads the row and applies the same
+//     ownership rule as edit/delete (a guessed id is refused; maintenance
+//     targets additionally require the editor's row to still be a draft),
 //   - rejects missing Cloudinary configuration with a distinct error the
 //     UI renders as "uploads are not configured" (never a silent crash),
 //   - validates MIME type, extension and size BEFORE anything is sent to
@@ -75,7 +78,13 @@ const IMAGE_INCOMING_TRANSFORMATION = 'c_limit,w_2400,h_2400,q_auto';
 //                    written; the URL is withheld so no unlogged asset can be
 //                    persisted (the orphaned asset is left for media cleanup)
 
-const TARGET_KINDS = ['machine', 'category', 'other'] as const;
+const TARGET_KINDS = [
+  'machine',
+  'category',
+  'maintenance-category',
+  'maintenance-showcase',
+  'other',
+] as const;
 type TargetKind = (typeof TARGET_KINDS)[number];
 
 function parseTarget(formData: FormData): UploadTarget | null {
@@ -122,6 +131,21 @@ async function targetBelongsToSession(
   }
   if (!target.id) {
     return true;
+  }
+
+  if (target.kind === 'maintenance-category') {
+    const row = await prisma.maintenanceCategory.findUnique({
+      where: { id: target.id },
+      select: { createdById: true, isPublished: true },
+    });
+    return row !== null && canModifyOwnedDraft(session, row);
+  }
+  if (target.kind === 'maintenance-showcase') {
+    const row = await prisma.maintenanceShowcase.findUnique({
+      where: { id: target.id },
+      select: { createdById: true, isPublished: true },
+    });
+    return row !== null && canModifyOwnedDraft(session, row);
   }
 
   const row =

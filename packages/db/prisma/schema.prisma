@@ -149,6 +149,17 @@ model MaintenanceCategory {
   imageUrl      String?
   sortOrder     Int                   @default(0)
   items         MaintenanceShowcase[]
+  // Stage 7b: an editor's maintenance category is a draft until a full admin
+  // publishes it. Default true so every existing row keeps its public state.
+  isPublished   Boolean               @default(true)
+  // Stage 7b: the admin account that created this category. Null for rows
+  // that predate the column (and for a creator account later deleted), which
+  // means "not owned by any editor": only a full admin can modify it.
+  createdById   String?
+  createdBy     AdminUser?            @relation("MaintenanceCategoryCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([createdById])
+  @@index([isPublished])
 }
 
 model MaintenanceService {
@@ -208,8 +219,18 @@ model MaintenanceShowcase {
   // one before and one after, and nothing else can point at either half.
   beforeImageUrl String
   afterImageUrl  String
+  // Stage 7b: an editor's maintenance machine is a draft until a full admin
+  // publishes it. Default true so every existing row keeps its public state.
+  isPublished    Boolean              @default(true)
+  // Stage 7b: the admin account that created this machine. Null for rows that
+  // predate the column (and for a creator account later deleted), which means
+  // "not owned by any editor": only a full admin can modify it.
+  createdById    String?
+  createdBy      AdminUser?           @relation("MaintenanceShowcaseCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([categoryId])
+  @@index([createdById])
+  @@index([isPublished])
 }
 
 model Partner {
@@ -297,6 +318,9 @@ model AdminUser {
   // relations stay unambiguous in Prisma's generated client.
   createdMachines             Machine[]         @relation("MachineCreatedBy")
   createdMachineCategories    MachineCategory[] @relation("MachineCategoryCreatedBy")
+  // Stage 7b maintenance ownership relations.
+  createdMaintenanceCategories MaintenanceCategory[] @relation("MaintenanceCategoryCreatedBy")
+  createdMaintenanceShowcases  MaintenanceShowcase[]  @relation("MaintenanceShowcaseCreatedBy")
 }
 
 model AuditLog {

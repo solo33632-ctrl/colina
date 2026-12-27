@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { Card } from '@/components/ui/card';
 import { Field, inputClasses } from './form-fields';
 import { FormActions } from './form-actions';
+import { PublishStatusBadge } from './publish-status-badge';
 import { UploadField } from './upload-field';
 import { useAutoSlug } from './use-auto-slug';
 import {
@@ -25,17 +26,27 @@ type MaintenanceCategoryFormProps = {
   mode: 'create' | 'edit';
   categoryId?: string;
   defaultValues?: MaintenanceCategoryInput;
+  /** A full admin sees the publish switch; an editor sees the review note. */
+  canPublish: boolean;
 };
 
 export function MaintenanceCategoryForm({
   mode,
   categoryId,
   defaultValues,
+  canPublish,
 }: MaintenanceCategoryFormProps) {
   const t = useTranslations('MaintenanceCategories');
   const common = useTranslations('Common');
   const router = useRouter();
   const [formError, setFormError] = useState<string | null>(null);
+
+  // Existing category id lets the server verify ownership and draft state;
+  // create has none.
+  const uploadTarget = {
+    kind: 'maintenance-category' as const,
+    ...(categoryId ? { id: categoryId } : {}),
+  };
 
   // Same message namespace the Server Action validates against.
   const schema = useMemo(
@@ -61,11 +72,13 @@ export function MaintenanceCategoryForm({
       descriptionEn: '',
       imageUrl: '',
       sortOrder: 0,
+      isPublished: canPublish,
     },
   });
 
   const imageValue = useWatch({ control, name: 'imageUrl' });
   const nameEnValue = useWatch({ control, name: 'nameEn' });
+  const isPublishedValue = useWatch({ control, name: 'isPublished' });
   const { markSlugTouched } = useAutoSlug<MaintenanceCategoryFormInput>({
     enabled: mode === 'create',
     source: nameEnValue ?? '',
@@ -100,7 +113,9 @@ export function MaintenanceCategoryForm({
         ? t('slugTaken')
         : result.error === 'unauthorized'
           ? common('errors.sessionExpired')
-          : common('errors.saveFailed')
+          : result.error === 'not_found'
+            ? common('errors.notFound')
+            : common('errors.saveFailed')
     );
   }
 
@@ -149,6 +164,44 @@ export function MaintenanceCategoryForm({
             </Field>
           </div>
         </Card>
+        <Card title={common('visibility')}>
+          {canPublish ? (
+            <>
+              <label
+                htmlFor="maintenance-category-published"
+                className="flex w-fit cursor-pointer items-center gap-3"
+              >
+                <div className="relative grid place-items-center">
+                  <input
+                    id="maintenance-category-published"
+                    type="checkbox"
+                    className="peer sr-only"
+                    {...register('isPublished')}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none relative h-6 w-11 rounded-full bg-stone-300 transition-colors peer-checked:bg-brand-700 after:absolute after:top-0.5 after:start-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5 rtl:peer-checked:after:-translate-x-5 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-600"
+                  />
+                </div>
+                <span className="text-sm font-medium text-stone-900">
+                  {t('form.publish')}
+                </span>
+              </label>
+              <p className="mt-2 text-sm text-stone-500">
+                {t('form.publishHelp')}
+              </p>
+            </>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <PublishStatusBadge published={Boolean(isPublishedValue)}>
+                {isPublishedValue ? common('published') : common('draft')}
+              </PublishStatusBadge>
+              <p className="text-sm text-stone-600">
+                {t('form.editorDraftNote')}
+              </p>
+            </div>
+          )}
+        </Card>
         <Card title={common('sectionFiles')}>
           <div className="grid gap-5">
             <Field
@@ -159,7 +212,7 @@ export function MaintenanceCategoryForm({
               <UploadField
                 id="maintenance-category-image"
                 kind="image"
-                target={{ kind: 'other' }}
+                target={uploadTarget}
                 value={imageValue ?? ''}
                 onUploaded={(url) => {
                   setValue('imageUrl', url, {

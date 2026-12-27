@@ -212,6 +212,8 @@ export type MaintenanceCategoryFixture = {
   descriptionAr?: string;
   imageUrl?: string;
   sortOrder?: number;
+  createdById?: string | null;
+  isPublished?: boolean;
 };
 
 /** Creates a maintenance category (one production line). */
@@ -226,6 +228,8 @@ export function createMaintenanceCategory(fixture: MaintenanceCategoryFixture) {
         descriptionAr: ${JSON.stringify(fixture.descriptionAr ?? null)},
         imageUrl: ${JSON.stringify(fixture.imageUrl ?? null)},
         sortOrder: ${JSON.stringify(fixture.sortOrder ?? 0)},
+        createdById: ${JSON.stringify(fixture.createdById ?? null)},
+        isPublished: ${fixture.isPublished ?? true},
       },
     });
   `);
@@ -371,6 +375,8 @@ export type ShowcaseFixture = {
   categorySlug?: string;
   descriptionEn?: string;
   descriptionAr?: string;
+  createdById?: string | null;
+  isPublished?: boolean;
 };
 
 /**
@@ -401,6 +407,8 @@ export function createShowcase(fixture: ShowcaseFixture): string {
         beforeImageUrl: ${JSON.stringify(before)},
         afterImageUrl: ${JSON.stringify(after)},
         categoryId: category ? category.id : null,
+        createdById: ${JSON.stringify(fixture.createdById ?? null)},
+        isPublished: ${fixture.isPublished ?? true},
       },
       select: { id: true },
     });
@@ -460,6 +468,14 @@ export function deleteMaintenanceCategoriesByTag(tag = FIXTURE_TAG) {
       });
       await prisma.maintenanceCategory.deleteMany({
         where: { slug: { contains: ${JSON.stringify(tag)} } },
+      });
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [
+            { entity: { contains: ${JSON.stringify(tag)} } },
+            { actorEmail: { contains: ${JSON.stringify(tag)} } },
+          ],
+        },
       });
     `);
   } catch {
@@ -1212,6 +1228,14 @@ export function cleanupFixtures(tag = FIXTURE_TAG) {
       });
       await prisma.maintenanceCategory.deleteMany({
         where: { slug: { contains: ${JSON.stringify(tag)} } },
+      });
+      await prisma.auditLog.deleteMany({
+        where: {
+          OR: [
+            { entity: { contains: ${JSON.stringify(tag)} } },
+            { actorEmail: { contains: ${JSON.stringify(tag)} } },
+          ],
+        },
       });
     `);
   } catch {

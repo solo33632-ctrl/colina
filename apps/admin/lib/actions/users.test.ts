@@ -5,6 +5,8 @@ import { USER_CONTENT_PLAN_LIMITS } from '../schemas';
 import {
   deleteMachineInTransaction,
   deleteCategoryInTransaction,
+  deleteMaintenanceCategoryInTransaction,
+  deleteMaintenanceShowcaseInTransaction,
 } from '../entity-delete';
 import { revalidateWebPaths } from '../revalidate-web';
 import { createEditor, deleteAdminUser, resetEditorPassword } from './users';
@@ -24,6 +26,8 @@ vi.mock('@colina/db', () => {
   const txMachine = { findMany: vi.fn() };
   const txMachineImage = { deleteMany: vi.fn() };
   const txMachineCategory = { findMany: vi.fn(), updateMany: vi.fn() };
+  const txMaintenanceShowcase = { findMany: vi.fn() };
+  const txMaintenanceCategory = { findMany: vi.fn() };
   const prisma = {
     $transaction: vi.fn((callback: (tx: unknown) => Promise<unknown>) =>
       callback({
@@ -32,6 +36,8 @@ vi.mock('@colina/db', () => {
         machine: txMachine,
         machineImage: txMachineImage,
         machineCategory: txMachineCategory,
+        maintenanceShowcase: txMaintenanceShowcase,
+        maintenanceCategory: txMaintenanceCategory,
       })
     ),
     adminUser: {
@@ -44,6 +50,10 @@ vi.mock('@colina/db', () => {
   (prisma as Record<string, unknown>).txMachine = txMachine;
   (prisma as Record<string, unknown>).txMachineImage = txMachineImage;
   (prisma as Record<string, unknown>).txMachineCategory = txMachineCategory;
+  (prisma as Record<string, unknown>).txMaintenanceShowcase =
+    txMaintenanceShowcase;
+  (prisma as Record<string, unknown>).txMaintenanceCategory =
+    txMaintenanceCategory;
   return { prisma };
 });
 
@@ -60,6 +70,8 @@ vi.mock('../permissions', () => ({
 vi.mock('../entity-delete', () => ({
   deleteMachineInTransaction: vi.fn(),
   deleteCategoryInTransaction: vi.fn(),
+  deleteMaintenanceCategoryInTransaction: vi.fn(),
+  deleteMaintenanceShowcaseInTransaction: vi.fn(),
 }));
 
 vi.mock('../revalidate-web', () => ({
@@ -117,6 +129,14 @@ const doubles = () => {
       string,
       ReturnType<typeof vi.fn>
     >,
+    maintenanceShowcase: mock.txMaintenanceShowcase as Record<
+      string,
+      ReturnType<typeof vi.fn>
+    >,
+    maintenanceCategory: mock.txMaintenanceCategory as Record<
+      string,
+      ReturnType<typeof vi.fn>
+    >,
     outerFindUnique: prisma.adminUser.findUnique as unknown as ReturnType<
       typeof vi.fn
     >,
@@ -134,6 +154,8 @@ const DELETE_INPUT = {
 const EMPTY_PLAN = {
   deleteMachineIds: [],
   deleteCategoryIds: [],
+  deleteMaintenanceShowcaseIds: [],
+  deleteMaintenanceCategoryIds: [],
   removeMachineImages: [],
   removeCategoryImages: [],
 };
@@ -158,6 +180,8 @@ beforeEach(() => {
   doubles().machineImage.deleteMany.mockResolvedValue({ count: 1 });
   doubles().category.findMany.mockResolvedValue([]);
   doubles().category.updateMany.mockResolvedValue({ count: 1 });
+  doubles().maintenanceShowcase.findMany.mockResolvedValue([]);
+  doubles().maintenanceCategory.findMany.mockResolvedValue([]);
   doubles().outerFindUnique.mockResolvedValue(EDITOR_TARGET);
   doubles().outerCount.mockResolvedValue(1);
   vi.mocked(deleteMachineInTransaction).mockImplementation(async (_tx, id) => ({
@@ -167,6 +191,16 @@ beforeEach(() => {
   }));
   vi.mocked(deleteCategoryInTransaction).mockImplementation(
     async (_tx, id) => ({ ok: true, slug: `${id}-slug` })
+  );
+  vi.mocked(deleteMaintenanceShowcaseInTransaction).mockImplementation(
+    async (_tx, id) => ({
+      ok: true,
+      id,
+      categorySlug: 'maint-cat',
+    })
+  );
+  vi.mocked(deleteMaintenanceCategoryInTransaction).mockImplementation(
+    async (_tx, id) => ({ ok: true, slug: `${id}-slug`, showcaseIds: [] })
   );
 });
 
@@ -346,12 +380,17 @@ describe('deleteAdminUser', () => {
       removedAuditRows: 0,
       deletedMachines: 0,
       deletedCategories: 0,
+      deletedMaintenanceShowcases: 0,
+      deletedMaintenanceCategories: 0,
       removedImages: 0,
       blockedCategories: [],
+      blockedMaintenanceCategories: [],
     });
     expect(doubles().auditLog.deleteMany).not.toHaveBeenCalled();
     expect(doubles().machine.findMany).not.toHaveBeenCalled();
     expect(doubles().category.findMany).not.toHaveBeenCalled();
+    expect(doubles().maintenanceShowcase.findMany).not.toHaveBeenCalled();
+    expect(doubles().maintenanceCategory.findMany).not.toHaveBeenCalled();
 
     expect(doubles().adminUser.delete).toHaveBeenCalledWith({
       where: { id: 'editor-1' },
@@ -375,6 +414,8 @@ describe('deleteAdminUser', () => {
       ['auditRows', 0],
       ['machines', 0],
       ['categories', 0],
+      ['maintenanceMachines', 0],
+      ['maintenanceCategories', 0],
       ['images', 0],
     ]);
   });
@@ -428,8 +469,11 @@ describe('deleteAdminUser', () => {
       removedAuditRows: 3,
       deletedMachines: 2,
       deletedCategories: 1,
+      deletedMaintenanceShowcases: 0,
+      deletedMaintenanceCategories: 0,
       removedImages: 0,
       blockedCategories: [{ nameEn: 'Busy category', nameAr: 'فئة مشغولة' }],
+      blockedMaintenanceCategories: [],
     });
     expect(deleteMachineInTransaction).toHaveBeenCalledTimes(2);
     expect(deleteCategoryInTransaction).toHaveBeenCalledTimes(2);
@@ -528,6 +572,14 @@ describe('deleteAdminUser', () => {
         { length: USER_CONTENT_PLAN_LIMITS.categories },
         (_, index) => longId('c', index)
       ),
+      deleteMaintenanceShowcaseIds: Array.from(
+        { length: USER_CONTENT_PLAN_LIMITS.maintenanceShowcases },
+        (_, index) => longId('s', index)
+      ),
+      deleteMaintenanceCategoryIds: Array.from(
+        { length: USER_CONTENT_PLAN_LIMITS.maintenanceCategories },
+        (_, index) => longId('mc', index)
+      ),
       removeMachineImages: Array.from(
         { length: USER_CONTENT_PLAN_LIMITS.imageGroups },
         (_, index) => ({
@@ -598,8 +650,8 @@ describe('deleteAdminUser', () => {
     const result = await deleteAdminUser({
       ...DELETE_INPUT,
       content: {
+        ...EMPTY_PLAN,
         deleteMachineIds: ['m-delete'],
-        deleteCategoryIds: [],
         removeMachineImages: [{ machineId: 'm-keep', imageIds: ['img-2'] }],
         removeCategoryImages: ['c-keep'],
       },
@@ -611,8 +663,11 @@ describe('deleteAdminUser', () => {
       removedAuditRows: 0,
       deletedMachines: 1,
       deletedCategories: 0,
+      deletedMaintenanceShowcases: 0,
+      deletedMaintenanceCategories: 0,
       removedImages: 2,
       blockedCategories: [],
+      blockedMaintenanceCategories: [],
     });
     expect(doubles().machineImage.deleteMany).toHaveBeenCalledWith({
       where: { machineId: 'm-keep', id: { in: ['img-2'] } },
@@ -837,6 +892,185 @@ describe('deleteAdminUser', () => {
       'c1',
       SESSION
     );
+  });
+
+  it('deletes maintenance machines then categories and revalidates maintenance paths', async () => {
+    doubles().maintenanceShowcase.findMany.mockResolvedValue([
+      {
+        id: 's1',
+        nameEn: 'Showcase one',
+        nameAr: 'معرض واحد',
+        createdById: EDITOR_TARGET.id,
+        categoryId: 'mcat1',
+      },
+    ]);
+    doubles().maintenanceCategory.findMany.mockResolvedValue([
+      {
+        id: 'mcat1',
+        nameEn: 'Maintenance cat',
+        nameAr: 'تصنيف صيانة',
+        createdById: EDITOR_TARGET.id,
+        items: [{ id: 's1' }],
+      },
+    ]);
+
+    const result = await deleteAdminUser({
+      ...DELETE_INPUT,
+      content: {
+        ...EMPTY_PLAN,
+        deleteMaintenanceShowcaseIds: ['s1'],
+        deleteMaintenanceCategoryIds: ['mcat1'],
+      },
+      confirmEmail: EDITOR_TARGET.email,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      deletedMaintenanceShowcases: 1,
+      deletedMaintenanceCategories: 1,
+      deletedMachines: 0,
+      deletedCategories: 0,
+    });
+    expect(deleteMaintenanceShowcaseInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      's1',
+      SESSION
+    );
+    expect(deleteMaintenanceCategoryInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      'mcat1',
+      SESSION
+    );
+    expect(revalidateWebPaths).toHaveBeenCalledWith([
+      '/',
+      '/maintenance',
+      '/maintenance/maint-cat',
+      '/maintenance/maint-cat/s1',
+      '/maintenance/mcat1-slug',
+    ]);
+    const audit = doubles().auditLog.create.mock.calls[0][0].data;
+    const counts = Object.fromEntries(
+      audit.details.changes.map((change: { field: string; from: unknown }) => [
+        change.field,
+        change.from,
+      ])
+    );
+    expect(counts).toMatchObject({
+      maintenanceMachines: 1,
+      maintenanceCategories: 1,
+    });
+  });
+
+  it('blocks deleting a maintenance category that still contains a kept maintenance machine', async () => {
+    doubles().maintenanceCategory.findMany.mockResolvedValue([
+      {
+        id: 'mcat-busy',
+        nameEn: 'Busy maintenance cat',
+        nameAr: 'تصنيف صيانة مشغول',
+        createdById: EDITOR_TARGET.id,
+        items: [{ id: 's-kept' }],
+      },
+    ]);
+
+    await expect(
+      deleteAdminUser({
+        ...DELETE_INPUT,
+        content: {
+          ...EMPTY_PLAN,
+          deleteMaintenanceCategoryIds: ['mcat-busy'],
+        },
+        confirmEmail: EDITOR_TARGET.email,
+      })
+    ).resolves.toEqual({
+      ok: false,
+      error: 'maintenance_category_has_kept_machines',
+    });
+    expect(deleteMaintenanceCategoryInTransaction).not.toHaveBeenCalled();
+    expect(doubles().adminUser.delete).not.toHaveBeenCalled();
+  });
+
+  it('rejects maintenance ids owned by another account before writing', async () => {
+    doubles().maintenanceShowcase.findMany.mockResolvedValueOnce([
+      {
+        id: 's-foreign',
+        nameEn: 'Foreign showcase',
+        nameAr: 'معرض أجنبي',
+        createdById: 'another-editor',
+        categoryId: null,
+      },
+    ]);
+    await expect(
+      deleteAdminUser({
+        ...DELETE_INPUT,
+        content: {
+          ...EMPTY_PLAN,
+          deleteMaintenanceShowcaseIds: ['s-foreign'],
+        },
+        confirmEmail: EDITOR_TARGET.email,
+      })
+    ).resolves.toEqual({ ok: false, error: 'plan_changed' });
+
+    doubles().maintenanceCategory.findMany.mockResolvedValueOnce([
+      {
+        id: 'mcat-foreign',
+        nameEn: 'Foreign maintenance cat',
+        nameAr: 'تصنيف صيانة أجنبي',
+        createdById: 'another-editor',
+        items: [],
+      },
+    ]);
+    await expect(
+      deleteAdminUser({
+        ...DELETE_INPUT,
+        content: {
+          ...EMPTY_PLAN,
+          deleteMaintenanceCategoryIds: ['mcat-foreign'],
+        },
+        confirmEmail: EDITOR_TARGET.email,
+      })
+    ).resolves.toEqual({ ok: false, error: 'plan_changed' });
+    expect(deleteMaintenanceShowcaseInTransaction).not.toHaveBeenCalled();
+    expect(deleteMaintenanceCategoryInTransaction).not.toHaveBeenCalled();
+  });
+
+  it('legacy deleteContent also removes maintenance content and reports blocked maintenance categories', async () => {
+    doubles().maintenanceShowcase.findMany.mockResolvedValue([{ id: 's1' }]);
+    doubles().maintenanceCategory.findMany.mockResolvedValue([
+      {
+        id: 'mcat1',
+        nameEn: 'Free maintenance cat',
+        nameAr: 'تصنيف صيانة حر',
+      },
+      {
+        id: 'mcat2',
+        nameEn: 'Busy maintenance cat',
+        nameAr: 'تصنيف صيانة مشغول',
+      },
+    ]);
+    vi.mocked(deleteMaintenanceCategoryInTransaction).mockImplementation(
+      async (_tx, id) =>
+        id === 'mcat1'
+          ? { ok: true, slug: 'free-maint', showcaseIds: [] }
+          : { ok: false, error: 'has_items', itemCount: 1 }
+    );
+
+    const result = await deleteAdminUser({
+      ...DELETE_INPUT,
+      mode: 'account_and_audit',
+      deleteContent: true,
+      confirmEmail: EDITOR_TARGET.email,
+    });
+
+    expect(result).toMatchObject({
+      ok: true,
+      deletedMaintenanceShowcases: 1,
+      deletedMaintenanceCategories: 1,
+      blockedMaintenanceCategories: [
+        { nameEn: 'Busy maintenance cat', nameAr: 'تصنيف صيانة مشغول' },
+      ],
+    });
+    expect(deleteMaintenanceShowcaseInTransaction).toHaveBeenCalledTimes(1);
+    expect(deleteMaintenanceCategoryInTransaction).toHaveBeenCalledTimes(2);
   });
 
   it('aborts later writes when a planned operation fails inside the transaction', async () => {

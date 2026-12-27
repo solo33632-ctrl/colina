@@ -16,6 +16,8 @@ import type {
   EditorCategory,
   EditorContent,
   EditorMachine,
+  EditorMaintenanceCategory,
+  EditorMaintenanceShowcase,
 } from '@/lib/user-content';
 import { inputClasses } from './form-fields';
 import { trapDialogTab } from './dialog-focus';
@@ -69,6 +71,8 @@ export function DeleteUserButton({
   const contentHeadingId = `${baseId}-content-heading`;
   const machinesHeadingId = `${baseId}-machines-heading`;
   const categoriesHeadingId = `${baseId}-categories-heading`;
+  const maintenanceShowcasesHeadingId = `${baseId}-maintenance-showcases-heading`;
+  const maintenanceCategoriesHeadingId = `${baseId}-maintenance-categories-heading`;
   const confirmEmailId = `${baseId}-confirm-email`;
   const [open, setOpen] = useState(initialOpen);
   const [mode, setMode] = useState<DeleteMode>('account');
@@ -84,6 +88,10 @@ export function DeleteUserButton({
   const [categoryImageRemovals, setCategoryImageRemovals] = useState<
     Record<string, boolean>
   >({});
+  const [maintenanceShowcaseDecisions, setMaintenanceShowcaseDecisions] =
+    useState<Record<string, ContentDecision>>({});
+  const [maintenanceCategoryDecisions, setMaintenanceCategoryDecisions] =
+    useState<Record<string, ContentDecision>>({});
   const [confirmEmail, setConfirmEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -108,6 +116,32 @@ export function DeleteUserButton({
     !categoryHasKeptMachine(category);
   const effectiveCategoryDecision = (category: EditorCategory): ContentDecision =>
     categoryDecisions[category.id] === 'delete' && canDeleteCategory(category)
+      ? 'delete'
+      : 'keep';
+
+  const maintenanceShowcaseDecision = (id: string): ContentDecision =>
+    maintenanceShowcaseDecisions[id] ?? 'keep';
+  const maintenanceCategoryHasForeignShowcase = (
+    category: EditorMaintenanceCategory
+  ) => category.items.some((item) => item.createdById !== userId);
+  const maintenanceCategoryHasKeptShowcase = (
+    category: EditorMaintenanceCategory
+  ) =>
+    category.items.some(
+      (item) =>
+        item.createdById === userId &&
+        maintenanceShowcaseDecision(item.id) !== 'delete'
+    );
+  const canDeleteMaintenanceCategory = (
+    category: EditorMaintenanceCategory
+  ) =>
+    !maintenanceCategoryHasForeignShowcase(category) &&
+    !maintenanceCategoryHasKeptShowcase(category);
+  const effectiveMaintenanceCategoryDecision = (
+    category: EditorMaintenanceCategory
+  ): ContentDecision =>
+    maintenanceCategoryDecisions[category.id] === 'delete' &&
+    canDeleteMaintenanceCategory(category)
       ? 'delete'
       : 'keep';
 
@@ -137,10 +171,23 @@ export function DeleteUserButton({
         category.image !== null
     )
     .map((category) => category.id);
+  const deleteMaintenanceShowcaseIds = content.maintenanceShowcases
+    .filter(
+      (showcase) => maintenanceShowcaseDecision(showcase.id) === 'delete'
+    )
+    .map((showcase) => showcase.id);
+  const deleteMaintenanceCategoryIds = content.maintenanceCategories
+    .filter(
+      (category) =>
+        effectiveMaintenanceCategoryDecision(category) === 'delete'
+    )
+    .map((category) => category.id);
 
   const plan: UserContentPlan = {
     deleteMachineIds,
     deleteCategoryIds,
+    deleteMaintenanceShowcaseIds,
+    deleteMaintenanceCategoryIds,
     removeMachineImages,
     removeCategoryImages,
   };
@@ -150,6 +197,14 @@ export function DeleteUserButton({
   const deletedCategoriesCount = deleteCategoryIds.length;
   const keptCategoriesCount =
     content.categories.length - deletedCategoriesCount;
+  const deletedMaintenanceShowcasesCount =
+    deleteMaintenanceShowcaseIds.length;
+  const keptMaintenanceShowcasesCount =
+    content.maintenanceShowcases.length - deletedMaintenanceShowcasesCount;
+  const deletedMaintenanceCategoriesCount =
+    deleteMaintenanceCategoryIds.length;
+  const keptMaintenanceCategoriesCount =
+    content.maintenanceCategories.length - deletedMaintenanceCategoriesCount;
   const removedImagesCount =
     removeMachineImages.reduce(
       (sum, group) => sum + group.imageIds.length,
@@ -158,11 +213,19 @@ export function DeleteUserButton({
   const hasContentChanges =
     deletedMachinesCount > 0 ||
     deletedCategoriesCount > 0 ||
+    deletedMaintenanceShowcasesCount > 0 ||
+    deletedMaintenanceCategoriesCount > 0 ||
     removedImagesCount > 0;
   const needsEmail = mode === 'account_and_audit' || hasContentChanges;
   const deletableCategoryCount = content.categories.filter(
     canDeleteCategory
   ).length;
+  const deletableMaintenanceCategoryCount = content.maintenanceCategories.filter(
+    canDeleteMaintenanceCategory
+  ).length;
+  const hasMaintenanceContent =
+    content.maintenanceShowcases.length > 0 ||
+    content.maintenanceCategories.length > 0;
 
   const summaryParts = [
     t('deleteDialog.summaryDeleteMachines', {
@@ -178,7 +241,7 @@ export function DeleteUserButton({
       formatted: number(keptMachinesCount),
     }),
   ];
-  const summaryText =
+  const baseSummaryText =
     content.categories.length > 0
       ? t('deleteDialog.summaryLineWithCategories', {
           deleteMachines: summaryParts[0],
@@ -198,12 +261,38 @@ export function DeleteUserButton({
           removeImages: summaryParts[1],
           keepMachines: summaryParts[2],
         });
+  const summaryText = hasMaintenanceContent
+    ? t('deleteDialog.summaryLineWithMaintenance', {
+        base: baseSummaryText,
+        deleteMachines: t('deleteDialog.summaryMaintenanceDeleteMachines', {
+          count: deletedMaintenanceShowcasesCount,
+          formatted: number(deletedMaintenanceShowcasesCount),
+        }),
+        keepMachines: t('deleteDialog.summaryMaintenanceKeepMachines', {
+          count: keptMaintenanceShowcasesCount,
+          formatted: number(keptMaintenanceShowcasesCount),
+        }),
+        deleteCategories: t(
+          'deleteDialog.summaryMaintenanceDeleteCategories',
+          {
+            count: deletedMaintenanceCategoriesCount,
+            formatted: number(deletedMaintenanceCategoriesCount),
+          }
+        ),
+        keepCategories: t('deleteDialog.summaryMaintenanceKeepCategories', {
+          count: keptMaintenanceCategoriesCount,
+          formatted: number(keptMaintenanceCategoriesCount),
+        }),
+      })
+    : baseSummaryText;
 
   function resetSelection() {
     setMachineDecisions({});
     setMachineImageRemovals({});
     setCategoryDecisions({});
     setCategoryImageRemovals({});
+    setMaintenanceShowcaseDecisions({});
+    setMaintenanceCategoryDecisions({});
   }
 
   useEffect(() => {
@@ -279,6 +368,55 @@ export function DeleteUserButton({
     }
   }
 
+  function setMaintenanceShowcaseDecision(
+    id: string,
+    decision: ContentDecision
+  ) {
+    setMaintenanceShowcaseDecisions((previous) => ({
+      ...previous,
+      [id]: decision,
+    }));
+    if (decision === 'delete') {
+      return;
+    }
+    // Keeping a maintenance machine makes every maintenance category that
+    // contains it undeletable; drop any stale Delete choice so it cannot
+    // silently come back later.
+    const affected = new Set(
+      content.maintenanceCategories
+        .filter((category) =>
+          category.items.some((item) => item.id === id)
+        )
+        .map((category) => category.id)
+    );
+    if (affected.size > 0) {
+      setMaintenanceCategoryDecisions((previous) => {
+        let changed = false;
+        const next = { ...previous };
+        for (const categoryId of affected) {
+          if (next[categoryId] === 'delete') {
+            next[categoryId] = 'keep';
+            changed = true;
+          }
+        }
+        return changed ? next : previous;
+      });
+    }
+  }
+
+  function setMaintenanceCategoryDecision(
+    category: EditorMaintenanceCategory,
+    decision: ContentDecision
+  ) {
+    if (decision === 'delete' && !canDeleteMaintenanceCategory(category)) {
+      return;
+    }
+    setMaintenanceCategoryDecisions((previous) => ({
+      ...previous,
+      [category.id]: decision,
+    }));
+  }
+
   function setCategoryDecision(category: EditorCategory, decision: ContentDecision) {
     if (decision === 'delete' && !canDeleteCategory(category)) {
       return;
@@ -342,6 +480,35 @@ export function DeleteUserButton({
     });
   }
 
+  function selectAllMaintenanceShowcases(deleteAll: boolean) {
+    if (deleteAll) {
+      const next: Record<string, ContentDecision> = {};
+      for (const showcase of content.maintenanceShowcases) {
+        next[showcase.id] = 'delete';
+      }
+      setMaintenanceShowcaseDecisions(next);
+      return;
+    }
+    setMaintenanceShowcaseDecisions({});
+    setMaintenanceCategoryDecisions({});
+  }
+
+  function selectAllMaintenanceCategories(deleteAll: boolean) {
+    if (!deleteAll) {
+      setMaintenanceCategoryDecisions({});
+      return;
+    }
+    setMaintenanceCategoryDecisions((previous) => {
+      const next = { ...previous };
+      for (const category of content.maintenanceCategories) {
+        if (canDeleteMaintenanceCategory(category)) {
+          next[category.id] = 'delete';
+        }
+      }
+      return next;
+    });
+  }
+
   function setMachineImageRemoval(
     machine: EditorMachine,
     imageId: string,
@@ -380,8 +547,11 @@ export function DeleteUserButton({
         removedAuditRows: response.removedAuditRows,
         deletedMachines: response.deletedMachines,
         deletedCategories: response.deletedCategories,
+        deletedMaintenanceShowcases: response.deletedMaintenanceShowcases,
+        deletedMaintenanceCategories: response.deletedMaintenanceCategories,
         removedImages: response.removedImages,
         blockedCategories: response.blockedCategories,
+        blockedMaintenanceCategories: response.blockedMaintenanceCategories,
       });
       return;
     }
@@ -398,7 +568,9 @@ export function DeleteUserButton({
                 ? t('deleteDialog.planChanged')
                 : response.error === 'category_has_kept_machines'
                   ? t('deleteDialog.categoryHasKeptMachines')
-                  : response.error === 'unauthorized'
+                  : response.error === 'maintenance_category_has_kept_machines'
+                    ? t('deleteDialog.maintenanceCategoryHasKeptMachines')
+                    : response.error === 'unauthorized'
                     ? common('errors.sessionExpired')
                     : response.error === 'not_found'
                       ? common('errors.notFound')
@@ -447,6 +619,19 @@ export function DeleteUserButton({
                   imagesText: number(result.removedImages),
                 })}
               </p>
+              {hasMaintenanceContent ||
+              result.blockedMaintenanceCategories.length > 0 ? (
+                <p className="mt-1 text-sm text-stone-700">
+                  {t('deleteDialog.resultMaintenanceCounts', {
+                    machines: result.deletedMaintenanceShowcases,
+                    machinesText: number(result.deletedMaintenanceShowcases),
+                    categories: result.deletedMaintenanceCategories,
+                    categoriesText: number(
+                      result.deletedMaintenanceCategories
+                    ),
+                  })}
+                </p>
+              ) : null}
               {result.blockedCategories.length > 0 ? (
                 <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
                   <p className="text-sm font-semibold text-amber-900">
@@ -463,6 +648,29 @@ export function DeleteUserButton({
                   </ul>
                   <p className="mt-2 text-xs text-amber-800">
                     {t('deleteDialog.blockedHint')}
+                  </p>
+                </div>
+              ) : null}
+              {result.blockedMaintenanceCategories.length > 0 ? (
+                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                  <p className="text-sm font-semibold text-amber-900">
+                    {t('deleteDialog.blockedMaintenanceTitle')}
+                  </p>
+                  <ul className="mt-1 list-disc space-y-1 ps-5 text-sm text-amber-900">
+                    {result.blockedMaintenanceCategories.map(
+                      (category, index) => (
+                        <li
+                          key={`${category.nameEn}-${category.nameAr}-${index}`}
+                        >
+                          {isArabic
+                            ? category.nameAr || category.nameEn
+                            : category.nameEn || category.nameAr}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                  <p className="mt-2 text-xs text-amber-800">
+                    {t('deleteDialog.blockedMaintenanceHint')}
                   </p>
                 </div>
               ) : null}
@@ -549,7 +757,9 @@ export function DeleteUserButton({
                 </p>
 
                 {content.machines.length === 0 &&
-                content.categories.length === 0 ? (
+                content.categories.length === 0 &&
+                content.maintenanceShowcases.length === 0 &&
+                content.maintenanceCategories.length === 0 ? (
                   <p className="mt-4 text-sm text-stone-600">
                     {t('deleteDialog.contentEmpty')}
                   </p>
@@ -993,6 +1203,311 @@ export function DeleteUserButton({
                               </li>
                             );
                           })}
+                        </ul>
+                      </section>
+                    ) : null}
+
+                    {content.maintenanceShowcases.length > 0 ? (
+                      <section
+                        aria-labelledby={maintenanceShowcasesHeadingId}
+                        className="mt-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4
+                            id={maintenanceShowcasesHeadingId}
+                            className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+                          >
+                            {t('deleteDialog.maintenanceMachinesHeading')}
+                            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-200 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                              {number(content.maintenanceShowcases.length)}
+                            </span>
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                selectAllMaintenanceShowcases(true)
+                              }
+                              aria-label={t(
+                                'deleteDialog.selectAllMaintenanceMachines'
+                              )}
+                              className={shortcutClasses}
+                            >
+                              {t('deleteDialog.selectAll')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                selectAllMaintenanceShowcases(false)
+                              }
+                              aria-label={t(
+                                'deleteDialog.selectNoneMaintenanceMachines'
+                              )}
+                              className={shortcutClasses}
+                            >
+                              {t('deleteDialog.selectNone')}
+                            </button>
+                          </div>
+                        </div>
+                        <ul className="mt-3 grid gap-3">
+                          {content.maintenanceShowcases.map(
+                            (showcase: EditorMaintenanceShowcase) => {
+                              const name = displayName(showcase);
+                              const decision = maintenanceShowcaseDecision(
+                                showcase.id
+                              );
+                              const radioName = `${baseId}-maintenance-showcase-${showcase.id}`;
+                              return (
+                                <li
+                                  key={showcase.id}
+                                  className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+                                >
+                                  <div className="flex flex-wrap items-start gap-3">
+                                    <AdminThumb
+                                      src={showcase.beforeImageUrl}
+                                      name={name}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <p className="break-words text-sm font-semibold text-stone-900">
+                                          {name}
+                                        </p>
+                                        <PublishStatusBadge
+                                          published={showcase.isPublished}
+                                        >
+                                          {showcase.isPublished
+                                            ? common('published')
+                                            : common('draft')}
+                                        </PublishStatusBadge>
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <fieldset className="mt-3">
+                                    <legend className="sr-only">
+                                      {t('deleteDialog.keepDeleteLegend', {
+                                        name,
+                                      })}
+                                    </legend>
+                                    <div className="flex flex-wrap gap-2">
+                                      <label
+                                        className={choiceClasses(
+                                          decision === 'keep'
+                                        )}
+                                      >
+                                        <input
+                                          type="radio"
+                                          name={radioName}
+                                          value="keep"
+                                          checked={decision === 'keep'}
+                                          onChange={() =>
+                                            setMaintenanceShowcaseDecision(
+                                              showcase.id,
+                                              'keep'
+                                            )
+                                          }
+                                          className="h-4 w-4 accent-brand-700"
+                                        />
+                                        <span>{t('deleteDialog.keep')}</span>
+                                      </label>
+                                      <label
+                                        className={choiceClasses(
+                                          decision === 'delete'
+                                        )}
+                                      >
+                                        <input
+                                          type="radio"
+                                          name={radioName}
+                                          value="delete"
+                                          checked={decision === 'delete'}
+                                          onChange={() =>
+                                            setMaintenanceShowcaseDecision(
+                                              showcase.id,
+                                              'delete'
+                                            )
+                                          }
+                                          className="h-4 w-4 accent-red-700"
+                                        />
+                                        <span>{t('deleteDialog.delete')}</span>
+                                      </label>
+                                    </div>
+                                  </fieldset>
+                                </li>
+                              );
+                            }
+                          )}
+                        </ul>
+                      </section>
+                    ) : null}
+
+                    {content.maintenanceCategories.length > 0 ? (
+                      <section
+                        aria-labelledby={maintenanceCategoriesHeadingId}
+                        className="mt-5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4
+                            id={maintenanceCategoriesHeadingId}
+                            className="flex items-center gap-2 text-sm font-semibold text-stone-900"
+                          >
+                            {t('deleteDialog.maintenanceCategoriesHeading')}
+                            <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-200 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                              {number(content.maintenanceCategories.length)}
+                            </span>
+                          </h4>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                selectAllMaintenanceCategories(true)
+                              }
+                              disabled={
+                                deletableMaintenanceCategoryCount === 0
+                              }
+                              aria-label={t(
+                                'deleteDialog.selectAllMaintenanceCategories'
+                              )}
+                              className={shortcutClasses}
+                            >
+                              {t('deleteDialog.selectAll')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                selectAllMaintenanceCategories(false)
+                              }
+                              aria-label={t(
+                                'deleteDialog.selectNoneMaintenanceCategories'
+                              )}
+                              className={shortcutClasses}
+                            >
+                              {t('deleteDialog.selectNone')}
+                            </button>
+                          </div>
+                        </div>
+                        <ul className="mt-3 grid gap-3">
+                          {content.maintenanceCategories.map(
+                            (category: EditorMaintenanceCategory) => {
+                              const name = displayName(category);
+                              const decision =
+                                effectiveMaintenanceCategoryDecision(
+                                  category
+                                );
+                              const canDelete =
+                                canDeleteMaintenanceCategory(category);
+                              const blockedId = `${baseId}-maintenance-category-${category.id}-blocked`;
+                              const radioName = `${baseId}-maintenance-category-${category.id}`;
+                              return (
+                                <li
+                                  key={category.id}
+                                  className="rounded-2xl border border-stone-200 bg-white p-3 shadow-sm"
+                                >
+                                  <div className="flex flex-wrap items-start gap-3">
+                                    <AdminThumb
+                                      src={category.imageUrl}
+                                      name={name}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-2">
+                                        <p className="break-words text-sm font-semibold text-stone-900">
+                                          {name}
+                                        </p>
+                                        <PublishStatusBadge
+                                          published={category.isPublished}
+                                        >
+                                          {category.isPublished
+                                            ? common('published')
+                                            : common('draft')}
+                                        </PublishStatusBadge>
+                                      </div>
+                                      <p className="mt-1 text-xs text-stone-600">
+                                        {t(
+                                          'deleteDialog.maintenanceCategoryMachineCount',
+                                          {
+                                            count: category.items.length,
+                                            countText: number(
+                                              category.items.length
+                                            ),
+                                          }
+                                        )}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  <fieldset
+                                    className="mt-3"
+                                    aria-describedby={
+                                      canDelete ? undefined : blockedId
+                                    }
+                                  >
+                                    <legend className="sr-only">
+                                      {t('deleteDialog.keepDeleteLegend', {
+                                        name,
+                                      })}
+                                    </legend>
+                                    <div className="flex flex-wrap gap-2">
+                                      <label
+                                        className={choiceClasses(
+                                          decision === 'keep'
+                                        )}
+                                      >
+                                        <input
+                                          type="radio"
+                                          name={radioName}
+                                          value="keep"
+                                          checked={decision === 'keep'}
+                                          onChange={() =>
+                                            setMaintenanceCategoryDecision(
+                                              category,
+                                              'keep'
+                                            )
+                                          }
+                                          className="h-4 w-4 accent-brand-700"
+                                        />
+                                        <span>{t('deleteDialog.keep')}</span>
+                                      </label>
+                                      <label
+                                        className={choiceClasses(
+                                          decision === 'delete',
+                                          !canDelete
+                                        )}
+                                      >
+                                        <input
+                                          type="radio"
+                                          name={radioName}
+                                          value="delete"
+                                          checked={decision === 'delete'}
+                                          disabled={!canDelete}
+                                          onChange={() =>
+                                            setMaintenanceCategoryDecision(
+                                              category,
+                                              'delete'
+                                            )
+                                          }
+                                          className="h-4 w-4 accent-red-700"
+                                        />
+                                        <span>{t('deleteDialog.delete')}</span>
+                                      </label>
+                                    </div>
+                                    {!canDelete ? (
+                                      <p
+                                        id={blockedId}
+                                        className="mt-1.5 text-xs leading-relaxed text-amber-900"
+                                      >
+                                        {maintenanceCategoryHasForeignShowcase(
+                                          category
+                                        )
+                                          ? t(
+                                              'deleteDialog.maintenanceCategoryBlockedForeignMachine'
+                                            )
+                                          : t(
+                                              'deleteDialog.maintenanceCategoryBlockedKeptMachines'
+                                            )}
+                                      </p>
+                                    ) : null}
+                                  </fieldset>
+                                </li>
+                              );
+                            }
+                          )}
                         </ul>
                       </section>
                     ) : null}

@@ -298,7 +298,10 @@
       "imageHint": "If left empty, the first machine's after-photo is used.",
       "sortOrder": "Display order",
       "submitCreate": "Create category",
-      "submitEdit": "Save changes"
+      "submitEdit": "Save changes",
+      "publish": "Published on the public site",
+      "publishHelp": "Unpublished categories are hidden from the public site, and so are their machines.",
+      "editorDraftNote": "This category is a draft. An administrator must publish it before it appears on the public site. New categories are saved as drafts."
     },
     "validation": {
       "nameAr": "Arabic name must be at least 2 characters.",
@@ -309,6 +312,10 @@
     },
     "delete": {
       "hasItems": "Cannot delete: this category still has {count, plural, one {# machine} other {# machines}}. Move or delete them first."
+    },
+    "list": {
+      "status": "Status",
+      "awaitingReview": "Awaiting review"
     }
   },
   "Machines": {
@@ -450,7 +457,10 @@
       "removeBeforePhoto": "Remove the before photo",
       "removeAfterPhoto": "Remove the after photo",
       "submitCreate": "Create machine",
-      "submitEdit": "Save changes"
+      "submitEdit": "Save changes",
+      "publish": "Published on the public site",
+      "publishHelp": "Unpublished machines are hidden from the public site.",
+      "editorDraftNote": "This machine is a draft. An administrator must publish it before it appears on the public site. New machines are saved as drafts."
     },
     "validation": {
       "nameAr": "Arabic name must be at least 2 characters.",
@@ -458,6 +468,11 @@
       "categoryId": "Choose a category.",
       "beforeImageUrl": "The before photo must be an absolute http(s) URL.",
       "afterImageUrl": "The after photo must be an absolute http(s) URL."
+    },
+    "list": {
+      "status": "Status",
+      "awaitingReview": "Awaiting review",
+      "hiddenDraftCategory": "Hidden on site: its category is a draft"
     }
   },
   "News": {
@@ -623,17 +638,20 @@
   },
   "Review": {
     "heading": "Review",
-    "intro": "Machines and categories submitted by editors, waiting for your decision.",
+    "intro": "Machines, categories and maintenance content submitted by editors, waiting for your decision.",
     "tabsLabel": "Review queues",
     "tabs": {
       "machines": "Machines",
-      "categories": "Categories"
+      "categories": "Categories",
+      "maintenanceCategories": "Maintenance categories",
+      "maintenanceShowcases": "Maintenance machines"
     },
     "columns": {
       "submittedBy": "Submitted by",
       "lastUpdated": "Last updated",
       "review": "Review",
-      "status": "Status"
+      "status": "Status",
+      "items": "Machines"
     },
     "status": "Awaiting review",
     "searchLabel": "Search pending items",
@@ -643,7 +661,9 @@
     "clearFilters": "Clear filters",
     "empty": {
       "machines": "No machines are waiting for review.",
-      "categories": "No categories are waiting for review."
+      "categories": "No categories are waiting for review.",
+      "maintenanceCategories": "No maintenance categories are waiting for review.",
+      "maintenanceShowcases": "No maintenance machines are waiting for review."
     },
     "noResults": "Nothing matches the current search or filter.",
     "success": {
@@ -653,7 +673,8 @@
     "errors": {
       "notPending": "This item is no longer awaiting review. Nothing was changed.",
       "hasMachines": "This category still contains {count, plural, one {# machine} other {# machines}}. Reject or move them first.",
-      "actionFailed": "The action failed. Try again."
+      "actionFailed": "The action failed. Try again.",
+      "hasItems": "This category still contains {count, plural, one {# maintenance machine} other {# maintenance machines}}. Reject or move them first."
     },
     "actions": {
       "approve": "Approve and publish",
@@ -709,7 +730,15 @@
       "missingTranslationsTitle": "Some translations are empty",
       "missingTranslationsBody": "You can still approve this item, but the public site falls back to the other language for these fields.",
       "missingTranslationsArabic": "Missing Arabic: {fields}",
-      "missingTranslationsEnglish": "Missing English: {fields}"
+      "missingTranslationsEnglish": "Missing English: {fields}",
+      "maintenanceCategoryIntro": "Maintenance category submitted by an editor.",
+      "maintenanceShowcaseIntro": "Maintenance machine submitted by an editor.",
+      "maintenanceItemCount": "Maintenance machines in this category",
+      "blockedMaintenanceBody": "This category still contains {count, plural, one {# maintenance machine} other {# maintenance machines}}. Reject or move them first.",
+      "reviewPendingMaintenanceMachines": "Review pending maintenance machines in this category",
+      "reviewCategoryMaintenanceMachines": "Open maintenance machines in this category",
+      "beforeImage": "Before image",
+      "afterImage": "After image"
     }
   },
   "Insights": {
@@ -842,7 +871,7 @@
   },
   "Users": {
     "heading": "Admin accounts",
-    "intro": "Only super admins can manage accounts. Editors created here can manage machines and categories, and nothing else.",
+    "intro": "Only super admins can manage accounts. Editors created here can manage machines, categories, maintenance categories and maintenance machines, and nothing else.",
     "create": "Create editor",
     "createTitle": "Create editor account",
     "backToUsers": "Back to users",
@@ -898,7 +927,7 @@
       "title": "Delete account",
       "description": "Choose what happens to {email}.",
       "modeAccount": "Delete the account only",
-      "modeAccountHint": "Its activity log entries, machines and categories are kept. The log keeps the account name and email.",
+      "modeAccountHint": "Its activity log entries, machines, categories and maintenance content are kept. The log keeps the account name and email.",
       "modeActivity": "Delete the account and its activity log entries",
       "modeActivityHint": "Every audit entry written by this account is removed. Entries the super admin wrote about it are kept.",
       "typeEmail": "Type {email} to confirm.",
@@ -916,7 +945,7 @@
       "close": "Close",
       "contentHeading": "What should happen to this editor's content?",
       "contentHint": "Choose item by item what to delete. Anything kept stays published or draft exactly as it is and is handed to the site owner.",
-      "contentEmpty": "This editor has not created any machines or categories.",
+      "contentEmpty": "This editor has not created any machines, categories, maintenance categories or maintenance machines.",
       "imageUnlinkNotice": "Removing an image only unlinks it from its machine or category. Image files in Cloudinary are never deleted.",
       "machinesHeading": "Machines",
       "categoriesHeading": "Categories",
@@ -950,7 +979,25 @@
       "summaryDeleteCategories": "delete {count, plural, one {{formatted} category} zero {{formatted} categories} two {{formatted} categories} few {{formatted} categories} many {{formatted} categories} other {{formatted} categories}}",
       "summaryKeepCategories": "keep {count, plural, one {{formatted} category} zero {{formatted} categories} two {{formatted} categories} few {{formatted} categories} many {{formatted} categories} other {{formatted} categories}}",
       "planChanged": "This editor's content changed after the dialog opened. Close and reopen it to review the current items.",
-      "categoryHasKeptMachines": "A selected category still contains a kept machine. Keep the category or delete all of its machines."
+      "categoryHasKeptMachines": "A selected category still contains a kept machine. Keep the category or delete all of its machines.",
+      "resultMaintenanceCounts": "{machines, plural, one {{machinesText} maintenance machine deleted} zero {{machinesText} maintenance machines deleted} two {{machinesText} maintenance machines deleted} few {{machinesText} maintenance machines deleted} many {{machinesText} maintenance machines deleted} other {{machinesText} maintenance machines deleted}}, {categories, plural, one {{categoriesText} maintenance category deleted} zero {{categoriesText} maintenance categories deleted} two {{categoriesText} maintenance categories deleted} few {{categoriesText} maintenance categories deleted} many {{categoriesText} maintenance categories deleted} other {{categoriesText} maintenance categories deleted}}.",
+      "blockedMaintenanceTitle": "Maintenance categories kept:",
+      "blockedMaintenanceHint": "They still contain maintenance machines created by another account.",
+      "maintenanceMachinesHeading": "Maintenance machines",
+      "maintenanceCategoriesHeading": "Maintenance categories",
+      "selectAllMaintenanceMachines": "Select all maintenance machines to delete",
+      "selectNoneMaintenanceMachines": "Keep all maintenance machines",
+      "selectAllMaintenanceCategories": "Select all deletable maintenance categories to delete",
+      "selectNoneMaintenanceCategories": "Keep all maintenance categories",
+      "maintenanceCategoryMachineCount": "{count, plural, one {{countText} maintenance machine} zero {{countText} maintenance machines} two {{countText} maintenance machines} few {{countText} maintenance machines} many {{countText} maintenance machines} other {{countText} maintenance machines}}",
+      "maintenanceCategoryBlockedKeptMachines": "Cannot delete while it still contains a kept maintenance machine. Choose Delete for every maintenance machine in this category first.",
+      "maintenanceCategoryBlockedForeignMachine": "Cannot delete because it contains a maintenance machine created by another account.",
+      "summaryLineWithMaintenance": "{base} Maintenance: {deleteMachines}, {keepMachines}, {deleteCategories}, {keepCategories}.",
+      "summaryMaintenanceDeleteMachines": "delete {count, plural, one {{formatted} maintenance machine} zero {{formatted} maintenance machines} two {{formatted} maintenance machines} few {{formatted} maintenance machines} many {{formatted} maintenance machines} other {{formatted} maintenance machines}}",
+      "summaryMaintenanceKeepMachines": "keep {count, plural, one {{formatted} maintenance machine} zero {{formatted} maintenance machines} two {{formatted} maintenance machines} few {{formatted} maintenance machines} many {{formatted} maintenance machines} other {{formatted} maintenance machines}}",
+      "summaryMaintenanceDeleteCategories": "delete {count, plural, one {{formatted} maintenance category} zero {{formatted} maintenance categories} two {{formatted} maintenance categories} few {{formatted} maintenance categories} many {{formatted} maintenance categories} other {{formatted} maintenance categories}}",
+      "summaryMaintenanceKeepCategories": "keep {count, plural, one {{formatted} maintenance category} zero {{formatted} maintenance categories} two {{formatted} maintenance categories} few {{formatted} maintenance categories} many {{formatted} maintenance categories} other {{formatted} maintenance categories}}",
+      "maintenanceCategoryHasKeptMachines": "A selected maintenance category still contains a kept maintenance machine. Keep the category or delete all of its maintenance machines."
     },
     "activity": {
       "heading": "Activity",
@@ -971,10 +1018,14 @@
       "backToUsers": "Back to users",
       "deleteAccount": "Delete editor account…",
       "contentHeading": "Editor's content",
-      "contentDescription": "Machines and categories created by this editor. Use Delete to choose item by item what to keep or remove.",
-      "contentEmpty": "This editor has not created any machines or categories.",
+      "contentDescription": "Machines, categories, maintenance categories and maintenance machines created by this editor. Use Delete to choose item by item what to keep or remove.",
+      "contentEmpty": "This editor has not created any machines, categories, maintenance categories or maintenance machines.",
       "contentMachines": "Machines",
-      "contentCategories": "Categories"
+      "contentCategories": "Categories",
+      "contentMaintenanceMachines": "Maintenance machines",
+      "contentMaintenanceCategories": "Maintenance categories",
+      "maintenanceMachinesCount": "Maintenance machines created",
+      "maintenanceCategoriesCount": "Maintenance categories created"
     }
   },
   "AuditLog": {
@@ -1060,7 +1111,11 @@
       "machineApprove": "Approved and published machine {name}",
       "machineReject": "Rejected and deleted machine {name}",
       "categoryApprove": "Approved and published category {name}",
-      "categoryReject": "Rejected and deleted category {name}"
+      "categoryReject": "Rejected and deleted category {name}",
+      "maintenanceCategoryApprove": "Approved and published maintenance category {name}",
+      "maintenanceCategoryReject": "Rejected and deleted maintenance category {name}",
+      "showcaseApprove": "Approved and published maintenance machine {name}",
+      "showcaseReject": "Rejected and deleted maintenance machine {name}"
     },
     "detailsSummary": "Details",
     "changesSummary": "Changes ({count})",
@@ -1135,7 +1190,9 @@
       "mode": "Mode",
       "auditRows": "Audit entries",
       "machines": "Machines",
-      "categories": "Categories"
+      "categories": "Categories",
+      "maintenanceCategories": "Maintenance categories",
+      "maintenanceMachines": "Maintenance machines"
     },
     "modes": {
       "account": "Account only",

@@ -85,6 +85,8 @@ export default async function UserActivityPage({
           auditLogs: true,
           createdMachines: true,
           createdMachineCategories: true,
+          createdMaintenanceShowcases: true,
+          createdMaintenanceCategories: true,
         },
       },
     },
@@ -189,6 +191,14 @@ export default async function UserActivityPage({
               t('activity.categoriesCount'),
               account._count.createdMachineCategories
             )}
+            {infoRow(
+              t('activity.maintenanceMachinesCount'),
+              account._count.createdMaintenanceShowcases
+            )}
+            {infoRow(
+              t('activity.maintenanceCategoriesCount'),
+              account._count.createdMaintenanceCategories
+            )}
           </dl>
         </Card>
 
@@ -199,7 +209,9 @@ export default async function UserActivityPage({
             className="mt-6"
           >
             {editorContent.machines.length === 0 &&
-            editorContent.categories.length === 0 ? (
+            editorContent.categories.length === 0 &&
+            editorContent.maintenanceShowcases.length === 0 &&
+            editorContent.maintenanceCategories.length === 0 ? (
               <p className="mt-4 text-sm text-stone-600">
                 {t('activity.contentEmpty')}
               </p>
@@ -287,6 +299,106 @@ export default async function UserActivityPage({
                                     locale
                                   ),
                                 })}
+                              </p>
+                            </div>
+                            <PublishStatusBadge
+                              published={category.isPublished}
+                            >
+                              {category.isPublished
+                                ? common('published')
+                                : common('draft')}
+                            </PublishStatusBadge>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+                {editorContent.maintenanceShowcases.length > 0 ? (
+                  <section aria-labelledby="editor-content-maintenance-machines">
+                    <h3
+                      id="editor-content-maintenance-machines"
+                      className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900"
+                    >
+                      {t('activity.contentMaintenanceMachines')}
+                      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                        {formatNumber(
+                          editorContent.maintenanceShowcases.length,
+                          locale
+                        )}
+                      </span>
+                    </h3>
+                    <ul className="mt-2 grid gap-2">
+                      {editorContent.maintenanceShowcases.map((showcase) => {
+                        const name = contentName(showcase);
+                        return (
+                          <li
+                            key={showcase.id}
+                            className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-3"
+                          >
+                            <AdminThumb
+                              src={showcase.beforeImageUrl}
+                              name={name}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-sm font-semibold text-stone-900">
+                                {name}
+                              </p>
+                            </div>
+                            <PublishStatusBadge
+                              published={showcase.isPublished}
+                            >
+                              {showcase.isPublished
+                                ? common('published')
+                                : common('draft')}
+                            </PublishStatusBadge>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </section>
+                ) : null}
+                {editorContent.maintenanceCategories.length > 0 ? (
+                  <section aria-labelledby="editor-content-maintenance-categories">
+                    <h3
+                      id="editor-content-maintenance-categories"
+                      className="flex flex-wrap items-center gap-2 text-sm font-semibold text-stone-900"
+                    >
+                      {t('activity.contentMaintenanceCategories')}
+                      <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium tabular-nums text-stone-700">
+                        {formatNumber(
+                          editorContent.maintenanceCategories.length,
+                          locale
+                        )}
+                      </span>
+                    </h3>
+                    <ul className="mt-2 grid gap-2">
+                      {editorContent.maintenanceCategories.map((category) => {
+                        const name = contentName(category);
+                        return (
+                          <li
+                            key={category.id}
+                            className="flex flex-wrap items-center gap-3 rounded-2xl border border-stone-200/80 bg-white p-3"
+                          >
+                            <AdminThumb
+                              src={category.imageUrl}
+                              name={name}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="break-words text-sm font-semibold text-stone-900">
+                                {name}
+                              </p>
+                              <p className="mt-1 text-xs text-stone-600">
+                                {t(
+                                  'deleteDialog.maintenanceCategoryMachineCount',
+                                  {
+                                    count: category.items.length,
+                                    countText: formatNumber(
+                                      category.items.length,
+                                      locale
+                                    ),
+                                  }
+                                )}
                               </p>
                             </div>
                             <PublishStatusBadge

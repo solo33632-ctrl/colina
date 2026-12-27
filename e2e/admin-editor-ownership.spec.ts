@@ -342,14 +342,21 @@ test.describe('editor role: ownership, permissions and navigation', () => {
       page.getByRole('heading', { level: 1, name: 'Machines' })
     ).toBeVisible();
 
-    // Sidebar: exactly Machines + Categories, and no system entries.
+    // Sidebar: Machines + Categories plus the two maintenance screens, and
+    // no system entries (maintenance services stay super-admin only).
     const nav = page.locator('aside nav').first();
-    await expect(nav.getByRole('link')).toHaveCount(2);
+    await expect(nav.getByRole('link')).toHaveCount(4);
     await expect(
       nav.getByRole('link', { name: 'Machines', exact: true })
     ).toBeVisible();
     await expect(
       nav.getByRole('link', { name: 'Categories', exact: true })
+    ).toBeVisible();
+    await expect(
+      nav.getByRole('link', { name: 'Maintenance categories', exact: true })
+    ).toBeVisible();
+    await expect(
+      nav.getByRole('link', { name: 'Maintenance machines', exact: true })
     ).toBeVisible();
     const navText = (await nav.textContent()) ?? '';
     for (const hidden of [
@@ -360,8 +367,6 @@ test.describe('editor role: ownership, permissions and navigation', () => {
       'Partners',
       'News',
       'Agents',
-      'Maintenance machines',
-      'Maintenance categories',
       'Maintenance services',
     ]) {
       expect(navText, hidden).not.toContain(hidden);
@@ -379,8 +384,6 @@ test.describe('editor role: ownership, permissions and navigation', () => {
       '/services',
       '/news',
       '/agents',
-      '/maintenance-categories',
-      '/maintenance-showcase',
     ]) {
       await page.goto(`${ADMIN_URL}/en${path}`);
       await expect(page, path).toHaveURL(`${ADMIN_URL}/en/machines`);
@@ -854,7 +857,7 @@ test.describe('editor role: ownership, permissions and navigation', () => {
     }
 
     const nav = page.locator('aside nav').first();
-    await expect(nav.getByRole('link')).toHaveCount(2);
+    await expect(nav.getByRole('link')).toHaveCount(4);
 
     const forbiddenPage = await page.goto(
       `${ADMIN_URL}/en/machines/${machineAId}/edit`

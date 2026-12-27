@@ -87,6 +87,8 @@ export type AdminUserPasswordResetInput = z.infer<
 export const USER_CONTENT_PLAN_LIMITS = {
   machines: 200,
   categories: 200,
+  maintenanceShowcases: 200,
+  maintenanceCategories: 200,
   imageGroups: 200,
   imagesPerMachine: 50,
   totalImages: 500,
@@ -104,6 +106,14 @@ export const userContentPlanSchema = z
     deleteCategoryIds: z
       .array(contentIdSchema)
       .max(USER_CONTENT_PLAN_LIMITS.categories)
+      .default([]),
+    deleteMaintenanceShowcaseIds: z
+      .array(contentIdSchema)
+      .max(USER_CONTENT_PLAN_LIMITS.maintenanceShowcases)
+      .default([]),
+    deleteMaintenanceCategoryIds: z
+      .array(contentIdSchema)
+      .max(USER_CONTENT_PLAN_LIMITS.maintenanceCategories)
       .default([]),
     removeMachineImages: z
       .array(
@@ -142,6 +152,14 @@ export const userContentPlanSchema = z
 
     checkUnique(plan.deleteMachineIds, ['deleteMachineIds']);
     checkUnique(plan.deleteCategoryIds, ['deleteCategoryIds']);
+    checkUnique(
+      plan.deleteMaintenanceShowcaseIds,
+      ['deleteMaintenanceShowcaseIds']
+    );
+    checkUnique(
+      plan.deleteMaintenanceCategoryIds,
+      ['deleteMaintenanceCategoryIds']
+    );
     checkUnique(plan.removeCategoryImages, ['removeCategoryImages']);
 
     const seenGroups = new Set<string>();
@@ -302,6 +320,10 @@ export function maintenanceCategoryInputSchema(
       .int()
       .min(0, { error: messages.sortOrder })
       .default(0),
+    // Stage 7b: the full admin's publish switch. Optional so an editor's form
+    // (which has no control) still validates; the Server Action decides the
+    // stored value from the role, never from this field for an EDITOR.
+    isPublished: z.boolean().optional(),
   });
 }
 
@@ -418,6 +440,8 @@ export function showcaseInputSchema(messages: ShowcaseFieldMessages) {
     // Presence is checked here; the Cloudinary allowlist is server-side.
     beforeImageUrl: z.string().min(1, { error: messages.beforeImageUrl }),
     afterImageUrl: z.string().min(1, { error: messages.afterImageUrl }),
+    // Stage 7b: the full admin's publish switch, optional for editor forms.
+    isPublished: z.boolean().optional(),
   });
 }
 

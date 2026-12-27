@@ -17,6 +17,8 @@ import { adminDeleteBlock } from '../admin-users';
 import {
   deleteCategoryInTransaction,
   deleteMachineInTransaction,
+  deleteMaintenanceCategoryInTransaction,
+  deleteMaintenanceShowcaseInTransaction,
   type Transaction,
 } from '../entity-delete';
 import { requirePermission } from '../permissions';
@@ -202,13 +204,20 @@ export type DeleteAdminUserResult = {
   removedAuditRows: number;
   deletedMachines: number;
   deletedCategories: number;
+  deletedMaintenanceShowcases: number;
+  deletedMaintenanceCategories: number;
   /** Images unlinked from kept machines/categories (files are never removed). */
   removedImages: number;
   /** Categories kept because they still hold another owner's machines. */
   blockedCategories: DeletedCategorySummary[];
+  /** Maintenance categories kept because they still hold another owner's items. */
+  blockedMaintenanceCategories: DeletedCategorySummary[];
 };
 
-type ContentPlanErrorCode = 'plan_changed' | 'category_has_kept_machines';
+type ContentPlanErrorCode =
+  | 'plan_changed'
+  | 'category_has_kept_machines'
+  | 'maintenance_category_has_kept_machines';
 
 /** Aborts the deletion transaction with a result code the UI can explain. */
 class ContentPlanError extends Error {
@@ -226,6 +235,8 @@ function planHasChanges(plan: UserContentPlan | undefined): boolean {
     plan &&
       (plan.deleteMachineIds.length > 0 ||
         plan.deleteCategoryIds.length > 0 ||
+        plan.deleteMaintenanceShowcaseIds.length > 0 ||
+        plan.deleteMaintenanceCategoryIds.length > 0 ||
         plan.removeMachineImages.length > 0 ||
         plan.removeCategoryImages.length > 0)
   );
@@ -260,10 +271,22 @@ async function applyUserContentPlan(
   publicPaths: string[];
   deletedMachines: number;
   deletedCategories: number;
+  deletedMaintenanceShowcases: number;
+  deletedMaintenanceCategories: number;
   removedImages: number;
 }> {
   const { targetId, plan, session } = options;
   const deleteMachines = new Set(plan.deleteMachineIds);
+  const deleteMaintenanceShowcases = new Set(
+    plan.deleteMaintenanceShowcaseIds
+  );
+
+  const maintenanceShowcaseIds = [
+    ...new Set(plan.deleteMaintenanceShowcaseIds),
+  ];
+  const maintenanceCategoryIds = [
+    ...new Set(plan.deleteMaintenanceCategoryIds),
+  ];
 
   const machineIds = [
     ...new Set([
@@ -304,6 +327,32 @@ async function applyUserContentPlan(
           },
         })
       : [];
+  const maintenanceShowcases =
+    maintenanceShowcaseIds.length > 0
+      ? await tx.maintenanceShowcase.findMany({
+          where: { id: { in: maintenanceShowcaseIds } },
+          select: {
+            id: true,
+            nameEn: true,
+            nameAr: true,
+            createdById: true,
+            categoryId: true,
+          },
+        })
+      : [];
+  const maintenanceCategories =
+    maintenanceCategoryIds.length > 0
+      ? await tx.maintenanceCategory.findMany({
+          where: { id: { in: maintenanceCategoryIds } },
+          select: {
+            id: true,
+            nameEn: true,
+            nameAr: true,
+            createdById: true,
+            items: { select: { id: true } },
+          },
+        })
+      : [];
 
   if (machines.length !== machineIds.length) {
     throw new ContentPlanError('plan_changed');
@@ -311,10 +360,22 @@ async function applyUserContentPlan(
   if (categories.length !== categoryIds.length) {
     throw new ContentPlanError('plan_changed');
   }
+  if (maintenanceShowcases.length !== maintenanceShowcaseIds.length) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (maintenanceCategories.length !== maintenanceCategoryIds.length) {
+    throw new ContentPlanError('plan_changed');
+  }
   if (machines.some((row) => row.createdById !== targetId)) {
     throw new ContentPlanError('plan_changed');
   }
   if (categories.some((row) => row.createdById !== targetId)) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (maintenanceShowcases.some((row) => row.createdById !== targetId)) {
+    throw new ContentPlanError('plan_changed');
+  }
+  if (maintenanceCategories.some((row) => row.createdById !== targetId)) {
     throw new ContentPlanError('plan_changed');
   }
 
@@ -349,10 +410,23 @@ async function applyUserContentPlan(
       throw new ContentPlanError('category_has_kept_machines');
     }
   }
+  for (const category of maintenanceCategories) {
+    // Same safety rule as the catalogue: a maintenance category can only go
+    // when every maintenance machine inside it is selected for deletion too.
+    if (
+      category.items.some(
+        (item) => !deleteMaintenanceShowcases.has(item.id)
+      )
+    ) {
+      throw new ContentPlanError('maintenance_category_has_kept_machines');
+    }
+  }
 
   const publicPaths: string[] = [];
   let deletedMachines = 0;
   let deletedCategories = 0;
+  let deletedMaintenanceShowcases = 0;
+  let deletedMaintenanceCategories = 0;
   let removedImages = 0;
 
   // Unlink selected images from kept machines. The files stay in Cloudinary;
@@ -436,7 +510,52 @@ async function applyUserContentPlan(
     publicPaths.push('/', '/categories', `/categories/${deleted.slug}`);
   }
 
-  return { publicPaths, deletedMachines, deletedCategories, removedImages };
+  // Maintenance deletions reuse the same guarded helpers. Showcases go first
+  // because their category FK is Restrict; kept and foreign items both block
+  // a category before any write.
+  for (const showcaseId of plan.deleteMaintenanceShowcaseIds) {
+    const deleted = await deleteMaintenanceShowcaseInTransaction(
+      tx,
+      showcaseId,
+      session
+    );
+    if (!deleted.ok) {
+      throw new ContentPlanError('plan_changed');
+    }
+    deletedMaintenanceShowcases += 1;
+    publicPaths.push('/', '/maintenance');
+    if (deleted.categorySlug) {
+      publicPaths.push(
+        `/maintenance/${deleted.categorySlug}`,
+        `/maintenance/${deleted.categorySlug}/${deleted.id}`
+      );
+    }
+  }
+  for (const categoryId of plan.deleteMaintenanceCategoryIds) {
+    const deleted = await deleteMaintenanceCategoryInTransaction(
+      tx,
+      categoryId,
+      session
+    );
+    if (!deleted.ok) {
+      throw new ContentPlanError(
+        deleted.error === 'has_items'
+          ? 'maintenance_category_has_kept_machines'
+          : 'plan_changed'
+      );
+    }
+    deletedMaintenanceCategories += 1;
+    publicPaths.push('/', '/maintenance', `/maintenance/${deleted.slug}`);
+  }
+
+  return {
+    publicPaths,
+    deletedMachines,
+    deletedCategories,
+    deletedMaintenanceShowcases,
+    deletedMaintenanceCategories,
+    removedImages,
+  };
 }
 
 export async function deleteAdminUser(
@@ -507,8 +626,11 @@ export async function deleteAdminUser(
       const publicPaths: string[] = [];
       let deletedMachines = 0;
       let deletedCategories = 0;
+      let deletedMaintenanceShowcases = 0;
+      let deletedMaintenanceCategories = 0;
       let removedImages = 0;
       const blockedCategories: DeletedCategorySummary[] = [];
+      const blockedMaintenanceCategories: DeletedCategorySummary[] = [];
 
       if (parsed.data.content) {
         const applied = await applyUserContentPlan(tx, {
@@ -519,6 +641,8 @@ export async function deleteAdminUser(
         publicPaths.push(...applied.publicPaths);
         deletedMachines = applied.deletedMachines;
         deletedCategories = applied.deletedCategories;
+        deletedMaintenanceShowcases = applied.deletedMaintenanceShowcases;
+        deletedMaintenanceCategories = applied.deletedMaintenanceCategories;
         removedImages = applied.removedImages;
       } else if (parsed.data.deleteContent) {
         // Stage 4b compatibility branch for callers that still send the
@@ -566,6 +690,56 @@ export async function deleteAdminUser(
             });
           }
         }
+
+        // Maintenance content follows the same order: showcases before the
+        // categories that hold them, and a blocked category is reported
+        // instead of aborting the account deletion.
+        const maintenanceShowcases = await tx.maintenanceShowcase.findMany({
+          where: { createdById: current.id },
+          select: { id: true },
+        });
+        for (const showcase of maintenanceShowcases) {
+          const deleted = await deleteMaintenanceShowcaseInTransaction(
+            tx,
+            showcase.id,
+            session
+          );
+          if (deleted.ok) {
+            deletedMaintenanceShowcases += 1;
+            publicPaths.push('/', '/maintenance');
+            if (deleted.categorySlug) {
+              publicPaths.push(
+                `/maintenance/${deleted.categorySlug}`,
+                `/maintenance/${deleted.categorySlug}/${deleted.id}`
+              );
+            }
+          }
+        }
+
+        const maintenanceCategories = await tx.maintenanceCategory.findMany({
+          where: { createdById: current.id },
+          select: { id: true, nameEn: true, nameAr: true },
+        });
+        for (const category of maintenanceCategories) {
+          const deleted = await deleteMaintenanceCategoryInTransaction(
+            tx,
+            category.id,
+            session
+          );
+          if (deleted.ok) {
+            deletedMaintenanceCategories += 1;
+            publicPaths.push(
+              '/',
+              '/maintenance',
+              `/maintenance/${deleted.slug}`
+            );
+          } else if (deleted.error === 'has_items') {
+            blockedMaintenanceCategories.push({
+              nameEn: category.nameEn,
+              nameAr: category.nameAr,
+            });
+          }
+        }
       }
 
       // The account goes last: every FK that points at it is either already
@@ -585,6 +759,8 @@ export async function deleteAdminUser(
               auditRows: removedAuditRows,
               machines: deletedMachines,
               categories: deletedCategories,
+              maintenanceMachines: deletedMaintenanceShowcases,
+              maintenanceCategories: deletedMaintenanceCategories,
               images: removedImages,
             },
             ADMIN_USER_AUDIT_SPEC,
@@ -597,8 +773,11 @@ export async function deleteAdminUser(
         removedAuditRows,
         deletedMachines,
         deletedCategories,
+        deletedMaintenanceShowcases,
+        deletedMaintenanceCategories,
         removedImages,
         blockedCategories,
+        blockedMaintenanceCategories,
         publicPaths,
       };
     });
@@ -620,8 +799,11 @@ export async function deleteAdminUser(
       removedAuditRows: result.removedAuditRows,
       deletedMachines: result.deletedMachines,
       deletedCategories: result.deletedCategories,
+      deletedMaintenanceShowcases: result.deletedMaintenanceShowcases,
+      deletedMaintenanceCategories: result.deletedMaintenanceCategories,
       removedImages: result.removedImages,
       blockedCategories: result.blockedCategories,
+      blockedMaintenanceCategories: result.blockedMaintenanceCategories,
     };
   } catch (error) {
     if (error instanceof ContentPlanError) {

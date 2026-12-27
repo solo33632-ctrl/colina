@@ -61,6 +61,11 @@ const STORED = {
   descriptionAr: null,
   imageUrl: null,
   sortOrder: 3,
+  isPublished: true,
+  createdById: 'admin-1',
+  createdBy: { role: 'SUPER_ADMIN' },
+  items: [],
+  _count: { items: 0 },
 };
 
 const label = (en: string, ar: string) => ({
@@ -174,6 +179,9 @@ describe('updateMaintenanceCategory', () => {
         descriptionAr: true,
         imageUrl: true,
         sortOrder: true,
+        isPublished: true,
+        createdById: true,
+        items: { select: { id: true } },
       },
     });
   });
@@ -328,9 +336,10 @@ describe('deleteMaintenanceCategory', () => {
   });
 
   it('refuses to delete a category that still has showcase items', async () => {
-    doubles().precheck.findUnique.mockResolvedValue({
+    doubles().category.findUnique.mockResolvedValue({
       ...STORED,
       _count: { items: 2 },
+      items: [{ id: 'showcase-1' }, { id: 'showcase-2' }],
     });
 
     await expect(deleteMaintenanceCategory('category-1')).resolves.toEqual({
@@ -343,7 +352,7 @@ describe('deleteMaintenanceCategory', () => {
   });
 
   it('returns not_found without deleting when the row is gone', async () => {
-    doubles().precheck.findUnique.mockResolvedValue(null);
+    doubles().category.findUnique.mockResolvedValue(null);
 
     await expect(deleteMaintenanceCategory('missing')).resolves.toEqual({
       ok: false,

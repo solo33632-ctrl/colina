@@ -1,4 +1,8 @@
 import { prisma } from '@colina/db';
+import {
+  PUBLIC_MAINTENANCE_CATEGORY_WHERE,
+  PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+} from './public-content';
 
 /**
  * One production line as the public maintenance pages need it.
@@ -32,7 +36,12 @@ export async function getMaintenanceLines(
   take?: number
 ): Promise<MaintenanceLineSummary[]> {
   const rows = await prisma.maintenanceCategory.findMany({
-    where: { items: { some: {} } },
+    where: {
+      ...PUBLIC_MAINTENANCE_CATEGORY_WHERE,
+      // A line counts as a public destination only when it has at least one
+      // published maintenance machine; drafts must not leave an empty tile.
+      items: { some: PUBLIC_MAINTENANCE_SHOWCASE_WHERE },
+    },
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     take,
     select: {
@@ -41,9 +50,10 @@ export async function getMaintenanceLines(
       nameEn: true,
       nameAr: true,
       imageUrl: true,
-      // Only the newest item's after photo: that is the fallback cover, and
-      // nothing else about the row is rendered on a category tile.
+      // Only the newest public item's after photo: that is the fallback cover,
+      // and nothing else about the row is rendered on a category tile.
       items: {
+        where: PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
         orderBy: [{ createdAt: 'desc' }, { nameEn: 'asc' }],
         take: 1,
         select: { afterImageUrl: true },
@@ -66,8 +76,8 @@ export async function getMaintenanceLines(
  * the line itself exists.
  */
 export async function getMaintenanceLine(slug: string) {
-  return prisma.maintenanceCategory.findUnique({
-    where: { slug },
+  return prisma.maintenanceCategory.findFirst({
+    where: { slug, ...PUBLIC_MAINTENANCE_CATEGORY_WHERE },
     select: {
       id: true,
       slug: true,
@@ -77,6 +87,7 @@ export async function getMaintenanceLine(slug: string) {
       descriptionAr: true,
       imageUrl: true,
       items: {
+        where: PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
         orderBy: [{ createdAt: 'desc' }, { nameEn: 'asc' }],
         select: {
           id: true,
@@ -103,7 +114,11 @@ export async function getMaintenanceLine(slug: string) {
  */
 export async function getMaintenanceItem(slug: string, id: string) {
   return prisma.maintenanceShowcase.findFirst({
-    where: { id, category: { is: { slug } } },
+    where: {
+      ...PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+      id,
+      category: { is: { slug, isPublished: true } },
+    },
     select: {
       id: true,
       nameEn: true,
@@ -139,7 +154,11 @@ export async function getRelatedMaintenanceItems(
   take = 3
 ) {
   return prisma.maintenanceShowcase.findMany({
-    where: { categoryId, id: { not: excludeId } },
+    where: {
+      ...PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+      categoryId,
+      id: { not: excludeId },
+    },
     orderBy: [{ createdAt: 'desc' }, { nameEn: 'asc' }],
     take,
     select: {

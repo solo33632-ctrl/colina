@@ -17,7 +17,7 @@ export async function generateMetadata({
 }
 
 export default async function NewMaintenanceShowcasePage() {
-  await guardPage('maintenance-showcase:write');
+  const session = await guardPage('maintenance-showcase:write');
   const [nav, t, categories] = await Promise.all([
     getTranslations('Nav'),
     getTranslations('MaintenanceShowcase'),
@@ -35,7 +35,11 @@ export default async function NewMaintenanceShowcasePage() {
           sectionLabel={nav('maintenanceShowcase')}
           current={t('form.createTitle')}
         />
-        <ShowcaseForm mode="create" categories={categories} />
+        <ShowcaseForm
+          mode="create"
+          categories={categories}
+          canPublish={session.user.role === 'SUPER_ADMIN'}
+        />
       </Container>
     </main>
   );

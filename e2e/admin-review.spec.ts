@@ -65,29 +65,56 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag22aa'] as const;
 function pendingCounts(): {
   machines: number;
   categories: number;
+  maintenanceCategories: number;
+  maintenanceShowcases: number;
   total: number;
 } {
-  const counts = runInDbValue<{ machines: number; categories: number }>(`
-    const [machines, categories] = await Promise.all([
-      prisma.machine.count({
-        where: {
-          isPublished: false,
-          createdBy: { role: 'EDITOR' },
-        },
-      }),
-      prisma.machineCategory.count({
-        where: {
-          isPublished: false,
-          createdBy: { role: 'EDITOR' },
-        },
-      }),
-    ]);
-    return { machines, categories };
+  const counts = runInDbValue<{
+    machines: number;
+    categories: number;
+    maintenanceCategories: number;
+    maintenanceShowcases: number;
+  }>(`
+    const [machines, categories, maintenanceCategories, maintenanceShowcases] =
+      await Promise.all([
+        prisma.machine.count({
+          where: {
+            isPublished: false,
+            createdBy: { role: 'EDITOR' },
+          },
+        }),
+        prisma.machineCategory.count({
+          where: {
+            isPublished: false,
+            createdBy: { role: 'EDITOR' },
+          },
+        }),
+        prisma.maintenanceCategory.count({
+          where: {
+            isPublished: false,
+            createdBy: { role: 'EDITOR' },
+          },
+        }),
+        prisma.maintenanceShowcase.count({
+          where: {
+            isPublished: false,
+            createdBy: { role: 'EDITOR' },
+          },
+        }),
+      ]);
+    return { machines, categories, maintenanceCategories, maintenanceShowcases };
   `);
   if (!counts) {
     throw new Error('pendingCounts: no counts returned');
   }
-  return { ...counts, total: counts.machines + counts.categories };
+  return {
+    ...counts,
+    total:
+      counts.machines +
+      counts.categories +
+      counts.maintenanceCategories +
+      counts.maintenanceShowcases,
+  };
 }
 
 async function expectNoSeriousAxe(page: Page, label: string) {

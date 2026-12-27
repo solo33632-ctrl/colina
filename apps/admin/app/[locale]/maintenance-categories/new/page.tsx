@@ -16,7 +16,7 @@ export async function generateMetadata({
 }
 
 export default async function NewMaintenanceCategoryPage() {
-  await guardPage('maintenance-categories:write');
+  const session = await guardPage('maintenance-categories:write');
   const [nav, t] = await Promise.all([
     getTranslations('Nav'),
     getTranslations('MaintenanceCategories'),
@@ -30,7 +30,10 @@ export default async function NewMaintenanceCategoryPage() {
           sectionLabel={nav('maintenanceCategories')}
           current={t('form.createTitle')}
         />
-        <MaintenanceCategoryForm mode="create" />
+        <MaintenanceCategoryForm
+          mode="create"
+          canPublish={session.user.role === 'SUPER_ADMIN'}
+        />
       </Container>
     </main>
   );

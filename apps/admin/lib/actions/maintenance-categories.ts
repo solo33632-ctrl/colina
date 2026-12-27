@@ -3,7 +3,10 @@
 import { prisma } from '@colina/db';
 import { getTranslations } from 'next-intl/server';
 import type { ActionResult } from '../admin-action';
-import { requirePermission } from '../permissions';
+import {
+  canModifyOwnedDraft,
+  requirePermission,
+} from '../permissions';
 import { maintenanceCategoryMessages } from './validation-messages';
 import { revalidateWebPaths } from '../revalidate-web';
 import { maintenanceCategoryInputSchema } from '../schemas';
@@ -14,9 +17,11 @@ import {
   buildSnapshot,
 } from '../audit-changes';
 import { auditActor } from '../audit-actor';
+import { deleteMaintenanceCategoryInTransaction } from '../entity-delete';
 
 // The before-row is loaded with the same explicit allowlist the diff helper
-// reads, inside the write transaction.
+// reads, inside the write transaction. Ownership/publication fields are
+// selected only for the Stage 7b permission guard; they are not audit fields.
 const MAINTENANCE_CATEGORY_AUDIT_SELECT = {
   nameEn: true,
   nameAr: true,
@@ -25,6 +30,9 @@ const MAINTENANCE_CATEGORY_AUDIT_SELECT = {
   descriptionAr: true,
   imageUrl: true,
   sortOrder: true,
+  isPublished: true,
+  createdById: true,
+  items: { select: { id: true } },
 } as const;
 
 // Validation messages come from the message files, in the admin's current
@@ -86,10 +94,17 @@ export async function createMaintenanceCategory(
           nameAr: parsed.data.nameAr,
           nameEn: parsed.data.nameEn,
           slug: parsed.data.slug,
+          createdById: session.user.id,
           descriptionAr: emptyToNull(parsed.data.descriptionAr) ?? null,
           descriptionEn: emptyToNull(parsed.data.descriptionEn) ?? null,
           imageUrl: parsed.data.imageUrl || null,
           sortOrder: parsed.data.sortOrder,
+          // Stage 7b: an editor's new category is always a draft; a full admin
+          // keeps the form's switch (default publish, exactly as before).
+          isPublished:
+            session.user.role === 'EDITOR'
+              ? false
+              : (parsed.data.isPublished ?? true),
         },
       });
       await tx.auditLog.create({
@@ -152,6 +167,12 @@ export async function updateMaintenanceCategory(
       if (!existing) {
         return { status: 'not_found' as const };
       }
+      // Stage 7b: an editor may edit only its own still-unpublished draft.
+      // A published own row or someone else's row is indistinguishable from
+      // a missing row, the same generic result the catalogue returns.
+      if (!canModifyOwnedDraft(session, existing)) {
+        return { status: 'not_found' as const };
+      }
 
       // Stage 4c: an exact stored cover stays saveable; a new or changed
       // cover must be on the configured Cloudinary cloud.
@@ -181,6 +202,13 @@ export async function updateMaintenanceCategory(
           descriptionEn: emptyToNull(parsed.data.descriptionEn) ?? null,
           imageUrl: parsed.data.imageUrl || null,
           sortOrder: parsed.data.sortOrder,
+          // Editors can never change publication state: their own row is
+          // already a draft and stays one. The full admin keeps the switch,
+          // or the current value when a non-form caller omits it.
+          isPublished:
+            session.user.role === 'EDITOR'
+              ? false
+              : (parsed.data.isPublished ?? existing.isPublished),
         },
         select: MAINTENANCE_CATEGORY_AUDIT_SELECT,
       });
@@ -196,6 +224,7 @@ export async function updateMaintenanceCategory(
         status: 'ok' as const,
         row,
         previousSlug: existing.slug,
+        previousItemIds: existing.items.map((item) => item.id),
       };
     });
     if (outcome.status === 'not_found') {
@@ -209,13 +238,32 @@ export async function updateMaintenanceCategory(
       };
     }
 
-    // Both the old and the new detail path when the slug changed.
-    const { row: updatedRow, previousSlug } = outcome;
+    // Both the old and the new detail path when the slug changed, plus every
+    // showcase detail page under the line (a publication change on the
+    // category reveals or hides all of them at once).
+    const { row: updatedRow, previousSlug, previousItemIds } = outcome;
+    const itemIds = updatedRow.items.map((item) => item.id);
     const detailPaths =
       previousSlug === updatedRow.slug
         ? [`/maintenance/${updatedRow.slug}`]
         : [`/maintenance/${previousSlug}`, `/maintenance/${updatedRow.slug}`];
-    revalidateWebPaths(['/', '/maintenance', ...detailPaths]);
+    const showcasePaths =
+      previousSlug === updatedRow.slug
+        ? itemIds.map((itemId) => `/maintenance/${updatedRow.slug}/${itemId}`)
+        : [
+            ...previousItemIds.map(
+              (itemId) => `/maintenance/${previousSlug}/${itemId}`
+            ),
+            ...itemIds.map(
+              (itemId) => `/maintenance/${updatedRow.slug}/${itemId}`
+            ),
+          ];
+    revalidateWebPaths([
+      '/',
+      '/maintenance',
+      ...detailPaths,
+      ...showcasePaths,
+    ]);
     return { ok: true, slug: updatedRow.slug };
   } catch (error) {
     if (
@@ -239,49 +287,18 @@ export async function deleteMaintenanceCategory(
     return { ok: false, error: 'unauthorized' };
   }
 
-  const existing = await prisma.maintenanceCategory.findUnique({
-    where: { id },
-    include: { _count: { select: { items: true } } },
-  });
-  if (!existing) {
-    return { ok: false, error: 'not_found' };
-  }
-
-  // Explicit block first (friendly message with the count)...
-  if (existing._count.items > 0) {
-    return {
-      ok: false,
-      error: 'has_items',
-      itemCount: existing._count.items,
-    };
-  }
-
   try {
-    const deleted = await prisma.$transaction(async (tx) => {
-      const existing = await tx.maintenanceCategory.findUnique({
-        where: { id },
-        select: MAINTENANCE_CATEGORY_AUDIT_SELECT,
-      });
-      if (!existing) {
-        return null;
-      }
-      await tx.maintenanceCategory.delete({ where: { id } });
-      await tx.auditLog.create({
-        data: {
-          ...auditActor(session),
-          action: 'MAINTENANCE_CATEGORY_DELETE',
-          entity: `MaintenanceCategory:${existing.slug}`,
-          details: buildSnapshot(
-            existing,
-            MAINTENANCE_CATEGORY_AUDIT_SPEC,
-            'delete'
-          ),
-        },
-      });
-      return existing;
-    });
-    if (deleted === null) {
-      return { ok: false, error: 'not_found' };
+    const deleted = await prisma.$transaction((tx) =>
+      deleteMaintenanceCategoryInTransaction(tx, id, session)
+    );
+    if (!deleted.ok) {
+      return deleted.error === 'has_items'
+        ? {
+            ok: false,
+            error: deleted.error,
+            itemCount: deleted.itemCount,
+          }
+        : { ok: false, error: deleted.error };
     }
 
     revalidateWebPaths(['/', '/maintenance', `/maintenance/${deleted.slug}`]);

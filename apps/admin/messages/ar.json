@@ -298,7 +298,10 @@
       "imageHint": "لو تركتها فارغة تُستخدم صورة 'بعد' لأول ماكينة.",
       "sortOrder": "ترتيب العرض",
       "submitCreate": "إنشاء التصنيف",
-      "submitEdit": "حفظ التغييرات"
+      "submitEdit": "حفظ التغييرات",
+      "publish": "منشور على الموقع العام",
+      "publishHelp": "التصنيفات غير المنشورة مخفية عن الموقع العام، وكذلك ماكيناتها.",
+      "editorDraftNote": "هذا التصنيف مسودة. يجب على مسؤول عام نشره قبل ظهوره على الموقع العام. تُحفظ التصنيفات الجديدة كمسودات."
     },
     "validation": {
       "nameAr": "يجب ألا يقل الاسم بالعربية عن حرفين.",
@@ -309,6 +312,10 @@
     },
     "delete": {
       "hasItems": "لا يمكن الحذف: لا يزال هذا التصنيف يحتوي على {count, plural, one {ماكينة واحدة} two {ماكينتين} few {# ماكينات} other {# ماكينة}}. انقلها أو احذفها أولاً."
+    },
+    "list": {
+      "status": "الحالة",
+      "awaitingReview": "بانتظار المراجعة"
     }
   },
   "Machines": {
@@ -450,7 +457,10 @@
       "removeBeforePhoto": "إزالة صورة قبل الصيانة",
       "removeAfterPhoto": "إزالة صورة بعد الصيانة",
       "submitCreate": "إنشاء الماكينة",
-      "submitEdit": "حفظ التغييرات"
+      "submitEdit": "حفظ التغييرات",
+      "publish": "منشور على الموقع العام",
+      "publishHelp": "الماكينات غير المنشورة مخفية عن الموقع العام.",
+      "editorDraftNote": "هذه الماكينة مسودة. يجب على مسؤول عام نشرها قبل ظهورها على الموقع العام. تُحفظ الماكينات الجديدة كمسودات."
     },
     "validation": {
       "nameAr": "يجب ألا يقل الاسم بالعربية عن حرفين.",
@@ -458,6 +468,11 @@
       "categoryId": "اختر فئة.",
       "beforeImageUrl": "يجب أن يكون رابط صورة قبل الصيانة عنواناً كاملاً يبدأ بـ http أو https.",
       "afterImageUrl": "يجب أن يكون رابط صورة بعد الصيانة عنواناً كاملاً يبدأ بـ http أو https."
+    },
+    "list": {
+      "status": "الحالة",
+      "awaitingReview": "بانتظار المراجعة",
+      "hiddenDraftCategory": "مخفية على الموقع: تصنيفها مسودة"
     }
   },
   "News": {
@@ -623,17 +638,20 @@
   },
   "Review": {
     "heading": "المراجعة",
-    "intro": "آلات وفئات أرسلها المحررون بانتظار قرارك.",
+    "intro": "آلات وفئات ومحتوى صيانة أرسله المحررون بانتظار قرارك.",
     "tabsLabel": "قوائم المراجعة",
     "tabs": {
       "machines": "الآلات",
-      "categories": "الفئات"
+      "categories": "الفئات",
+      "maintenanceCategories": "تصنيفات الصيانة",
+      "maintenanceShowcases": "ماكينات الصيانة"
     },
     "columns": {
       "submittedBy": "أرسلها",
       "lastUpdated": "آخر تحديث",
       "review": "مراجعة",
-      "status": "الحالة"
+      "status": "الحالة",
+      "items": "الماكينات"
     },
     "status": "بانتظار المراجعة",
     "searchLabel": "البحث في العناصر المعلّقة",
@@ -643,7 +661,9 @@
     "clearFilters": "مسح عوامل التصفية",
     "empty": {
       "machines": "لا توجد آلات بانتظار المراجعة.",
-      "categories": "لا توجد فئات بانتظار المراجعة."
+      "categories": "لا توجد فئات بانتظار المراجعة.",
+      "maintenanceCategories": "لا توجد تصنيفات صيانة بانتظار المراجعة.",
+      "maintenanceShowcases": "لا توجد ماكينات صيانة بانتظار المراجعة."
     },
     "noResults": "لا شيء يطابق البحث أو عامل التصفية الحالي.",
     "success": {
@@ -653,7 +673,8 @@
     "errors": {
       "notPending": "هذا العنصر لم يعد بانتظار المراجعة. لم يتغير شيء.",
       "hasMachines": "لا تزال هذه الفئة تحتوي على {count, plural, one {آلة واحدة} other {# آلات}}. ارفض الآلات أو انقلها أولاً.",
-      "actionFailed": "فشل الإجراء. حاول مرة أخرى."
+      "actionFailed": "فشل الإجراء. حاول مرة أخرى.",
+      "hasItems": "لا يزال هذا التصنيف يحتوي على {count, plural, one {ماكينة صيانة واحدة} other {# ماكينات صيانة}}. ارفض الماكينات أو انقلها أولاً."
     },
     "actions": {
       "approve": "اعتماد ونشر",
@@ -709,7 +730,15 @@
       "missingTranslationsTitle": "بعض الترجمات فارغة",
       "missingTranslationsBody": "يمكنك اعتماد هذا العنصر رغم ذلك، لكن الموقع العام يعرض اللغة الأخرى لهذه الحقول.",
       "missingTranslationsArabic": "ناقص بالعربية: {fields}",
-      "missingTranslationsEnglish": "ناقص بالإنجليزية: {fields}"
+      "missingTranslationsEnglish": "ناقص بالإنجليزية: {fields}",
+      "maintenanceCategoryIntro": "تصنيف صيانة أرسله محرر.",
+      "maintenanceShowcaseIntro": "ماكينة صيانة أرسلها محرر.",
+      "maintenanceItemCount": "ماكينات الصيانة في هذا التصنيف",
+      "blockedMaintenanceBody": "لا يزال هذا التصنيف يحتوي على {count, plural, one {ماكينة صيانة واحدة} other {# ماكينات صيانة}}. ارفض الماكينات أو انقلها أولاً.",
+      "reviewPendingMaintenanceMachines": "مراجعة ماكينات الصيانة المعلّقة في هذا التصنيف",
+      "reviewCategoryMaintenanceMachines": "فتح ماكينات الصيانة في هذا التصنيف",
+      "beforeImage": "صورة قبل",
+      "afterImage": "صورة بعد"
     }
   },
   "Insights": {
@@ -842,7 +871,7 @@
   },
   "Users": {
     "heading": "حسابات الإدارة",
-    "intro": "إدارة الحسابات مقصورة على المديرين العامين. يمكن للمحررين المنشئين هنا إدارة الآلات والفئات فقط.",
+    "intro": "إدارة الحسابات مقصورة على المديرين العامين. يمكن للمحررين المنشئين هنا إدارة الآلات والفئات وتصنيفات الصيانة وماكينات الصيانة فقط.",
     "create": "إنشاء حساب محرر",
     "createTitle": "إنشاء حساب محرر",
     "backToUsers": "العودة إلى المستخدمين",
@@ -898,7 +927,7 @@
       "title": "حذف الحساب",
       "description": "اختر ما سيحدث لـ {email}.",
       "modeAccount": "حذف الحساب فقط",
-      "modeAccountHint": "تُحفظ سجلات نشاطه وآلاته وفئاته. يحتفظ السجل باسم الحساب وبريده الإلكتروني.",
+      "modeAccountHint": "تُحفظ سجلات نشاطه وآلاته وفئاته ومحتوى الصيانة الخاص به. يحتفظ السجل باسم الحساب وبريده الإلكتروني.",
       "modeActivity": "حذف الحساب وسجلات نشاطه",
       "modeActivityHint": "تُحذف كل إدخالات التدقيق التي كتبها هذا الحساب. تبقى الإدخالات التي كتبها المدير العام عنه.",
       "typeEmail": "اكتب {email} للتأكيد.",
@@ -916,7 +945,7 @@
       "close": "إغلاق",
       "contentHeading": "ما الذي يجب أن يحدث لمحتوى هذا المحرر؟",
       "contentHint": "اختر بندًا ببند ما تريد حذفه. يبقى كل ما تحتفظ به منشورًا أو مسودة كما هو تمامًا ويُسلَّم إلى مالك الموقع.",
-      "contentEmpty": "لم ينشئ هذا المحرر أي آلات أو فئات.",
+      "contentEmpty": "لم ينشئ هذا المحرر أي آلات أو فئات أو تصنيفات صيانة أو ماكينات صيانة.",
       "imageUnlinkNotice": "إزالة الصورة تفصلها فقط عن آلتها أو فئتها. لا تُحذف ملفات الصور في Cloudinary أبدًا.",
       "machinesHeading": "الآلات",
       "categoriesHeading": "الفئات",
@@ -950,7 +979,25 @@
       "summaryDeleteCategories": "حذف {count, plural, one {{formatted} فئة} zero {{formatted} فئة} two {{formatted} فئتين} few {{formatted} فئات} many {{formatted} فئة} other {{formatted} فئة}}",
       "summaryKeepCategories": "إبقاء {count, plural, one {{formatted} فئة} zero {{formatted} فئة} two {{formatted} فئتين} few {{formatted} فئات} many {{formatted} فئة} other {{formatted} فئة}}",
       "planChanged": "تغيّر محتوى هذا المحرر بعد فتح مربع الحوار. أغلقه وأعد فتحه لمراجعة العناصر الحالية.",
-      "categoryHasKeptMachines": "لا تزال إحدى الفئات المحددة تحتوي على آلة محفوظة. أبقِ الفئة أو احذف كل آلاتها."
+      "categoryHasKeptMachines": "لا تزال إحدى الفئات المحددة تحتوي على آلة محفوظة. أبقِ الفئة أو احذف كل آلاتها.",
+      "resultMaintenanceCounts": "{machines, plural, one {{machinesText} ماكينة صيانة حُذفت} zero {{machinesText} ماكينة صيانة حُذفت} two {{machinesText} ماكينتا صيانة حُذفتا} few {{machinesText} ماكينات صيانة حُذفت} many {{machinesText} ماكينة صيانة حُذفت} other {{machinesText} ماكينة صيانة حُذفت}}، {categories, plural, one {{categoriesText} تصنيف صيانة حُذف} zero {{categoriesText} تصنيف صيانة حُذف} two {{categoriesText} تصنيفا صيانة حُذفا} few {{categoriesText} تصنيفات صيانة حُذفت} many {{categoriesText} تصنيف صيانة حُذف} other {{categoriesText} تصنيف صيانة حُذف}}.",
+      "blockedMaintenanceTitle": "تصنيفات الصيانة المحفوظة:",
+      "blockedMaintenanceHint": "لا تزال تحتوي على ماكينات صيانة أنشأها حساب آخر.",
+      "maintenanceMachinesHeading": "ماكينات الصيانة",
+      "maintenanceCategoriesHeading": "تصنيفات الصيانة",
+      "selectAllMaintenanceMachines": "تحديد كل ماكينات الصيانة للحذف",
+      "selectNoneMaintenanceMachines": "الإبقاء على كل ماكينات الصيانة",
+      "selectAllMaintenanceCategories": "تحديد كل تصنيفات الصيانة القابلة للحذف",
+      "selectNoneMaintenanceCategories": "الإبقاء على كل تصنيفات الصيانة",
+      "maintenanceCategoryMachineCount": "{count, plural, one {{countText} ماكينة صيانة} zero {{countText} ماكينة صيانة} two {{countText} ماكينتا صيانة} few {{countText} ماكينات صيانة} many {{countText} ماكينة صيانة} other {{countText} ماكينة صيانة}}",
+      "maintenanceCategoryBlockedKeptMachines": "لا يمكن الحذف لأنها لا تزال تحتوي على ماكينة صيانة محفوظة. اختر حذف لكل ماكينة صيانة في هذا التصنيف أولًا.",
+      "maintenanceCategoryBlockedForeignMachine": "لا يمكن الحذف لأنها تحتوي على ماكينة صيانة أنشأها حساب آخر.",
+      "summaryLineWithMaintenance": "{base} الصيانة: {deleteMachines}، {keepMachines}، {deleteCategories}، {keepCategories}.",
+      "summaryMaintenanceDeleteMachines": "حذف {count, plural, one {{formatted} ماكينة صيانة} zero {{formatted} ماكينة صيانة} two {{formatted} ماكينتي صيانة} few {{formatted} ماكينات صيانة} many {{formatted} ماكينة صيانة} other {{formatted} ماكينة صيانة}}",
+      "summaryMaintenanceKeepMachines": "إبقاء {count, plural, one {{formatted} ماكينة صيانة} zero {{formatted} ماكينة صيانة} two {{formatted} ماكينتي صيانة} few {{formatted} ماكينات صيانة} many {{formatted} ماكينة صيانة} other {{formatted} ماكينة صيانة}}",
+      "summaryMaintenanceDeleteCategories": "حذف {count, plural, one {{formatted} تصنيف صيانة} zero {{formatted} تصنيف صيانة} two {{formatted} تصنيفي صيانة} few {{formatted} تصنيفات صيانة} many {{formatted} تصنيف صيانة} other {{formatted} تصنيف صيانة}}",
+      "summaryMaintenanceKeepCategories": "إبقاء {count, plural, one {{formatted} تصنيف صيانة} zero {{formatted} تصنيف صيانة} two {{formatted} تصنيفي صيانة} few {{formatted} تصنيفات صيانة} many {{formatted} تصنيف صيانة} other {{formatted} تصنيف صيانة}}",
+      "maintenanceCategoryHasKeptMachines": "لا يزال أحد تصنيفات الصيانة المحددة يحتوي على ماكينة صيانة محفوظة. أبقِ التصنيف أو احذف كل ماكينات الصيانة فيه."
     },
     "activity": {
       "heading": "النشاط",
@@ -971,10 +1018,14 @@
       "backToUsers": "العودة إلى المستخدمين",
       "deleteAccount": "حذف حساب المحرر…",
       "contentHeading": "محتوى المحرر",
-      "contentDescription": "الآلات والفئات التي أنشأها هذا المحرر. استخدم «حذف» لاختيار ما تريد الإبقاء عليه أو إزالته بندًا ببند.",
-      "contentEmpty": "لم ينشئ هذا المحرر أي آلات أو فئات.",
+      "contentDescription": "الآلات والفئات وتصنيفات الصيانة وماكينات الصيانة التي أنشأها هذا المحرر. استخدم «حذف» لاختيار ما تريد الإبقاء عليه أو إزالته بندًا ببند.",
+      "contentEmpty": "لم ينشئ هذا المحرر أي آلات أو فئات أو تصنيفات صيانة أو ماكينات صيانة.",
       "contentMachines": "الآلات",
-      "contentCategories": "الفئات"
+      "contentCategories": "الفئات",
+      "contentMaintenanceMachines": "ماكينات الصيانة",
+      "contentMaintenanceCategories": "تصنيفات الصيانة",
+      "maintenanceMachinesCount": "ماكينات الصيانة المنشأة",
+      "maintenanceCategoriesCount": "تصنيفات الصيانة المنشأة"
     }
   },
   "AuditLog": {
@@ -1060,7 +1111,11 @@
       "machineApprove": "اعتُمدت ونُشرت آلة {name}",
       "machineReject": "رُفضت وحُذفت آلة {name}",
       "categoryApprove": "اعتُمدت ونُشرت فئة {name}",
-      "categoryReject": "رُفضت وحُذفت فئة {name}"
+      "categoryReject": "رُفضت وحُذفت فئة {name}",
+      "maintenanceCategoryApprove": "اعتُمد ونُشر تصنيف صيانة {name}",
+      "maintenanceCategoryReject": "رُفض وحُذف تصنيف صيانة {name}",
+      "showcaseApprove": "اعتُمدت ونُشرت ماكينة صيانة {name}",
+      "showcaseReject": "رُفضت وحُذفت ماكينة صيانة {name}"
     },
     "detailsSummary": "التفاصيل",
     "changesSummary": "التغييرات ({count})",
@@ -1135,7 +1190,9 @@
       "mode": "الوضع",
       "auditRows": "إدخالات التدقيق",
       "machines": "الآلات",
-      "categories": "الفئات"
+      "categories": "الفئات",
+      "maintenanceCategories": "تصنيفات الصيانة",
+      "maintenanceMachines": "ماكينات الصيانة"
     },
     "modes": {
       "account": "الحساب فقط",

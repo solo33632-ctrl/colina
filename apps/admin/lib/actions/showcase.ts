@@ -3,7 +3,10 @@
 import { prisma } from '@colina/db';
 import { getTranslations } from 'next-intl/server';
 import type { ActionResult } from '../admin-action';
-import { requirePermission } from '../permissions';
+import {
+  canModifyOwnedDraft,
+  requirePermission,
+} from '../permissions';
 import { revalidateWebPaths } from '../revalidate-web';
 import { showcaseMessages } from './validation-messages';
 import { showcaseInputSchema } from '../schemas';
@@ -14,21 +17,24 @@ import {
   buildSnapshot,
 } from '../audit-changes';
 import { auditActor } from '../audit-actor';
+import { deleteMaintenanceShowcaseInTransaction } from '../entity-delete';
 
 const SHOWCASE_AUDIT_SELECT = {
   nameEn: true,
   nameAr: true,
   categoryId: true,
-  category: { select: { nameEn: true } },
+  category: { select: { nameEn: true, slug: true } },
   descriptionEn: true,
   descriptionAr: true,
   beforeImageUrl: true,
   afterImageUrl: true,
+  isPublished: true,
+  createdById: true,
 } as const;
 
 type ShowcaseAuditRow = {
   categoryId: string | null;
-  category?: { nameEn: string } | null;
+  category?: { nameEn: string; slug?: string } | null;
 };
 
 // The audit shows the production line by name; the legacy id is only the
@@ -55,6 +61,17 @@ function emptyToNull(value: string | undefined): string | null | undefined {
     return undefined;
   }
   return value.trim() === '' ? null : value;
+}
+
+function showcasePaths(categorySlug: string | null, id?: string): string[] {
+  const paths = ['/', '/maintenance'];
+  if (categorySlug) {
+    paths.push(`/maintenance/${categorySlug}`);
+    if (id) {
+      paths.push(`/maintenance/${categorySlug}/${id}`);
+    }
+  }
+  return paths;
 }
 
 export async function createShowcase(
@@ -102,13 +119,21 @@ export async function createShowcase(
           nameAr: parsed.data.nameAr,
           nameEn: parsed.data.nameEn,
           categoryId: parsed.data.categoryId,
+          createdById: session.user.id,
           descriptionAr: emptyToNull(parsed.data.descriptionAr) ?? null,
           descriptionEn: emptyToNull(parsed.data.descriptionEn) ?? null,
           // Both photos are required by the schema, so neither is normalised
           // to null here: an empty one is a validation failure, not a value.
           beforeImageUrl: parsed.data.beforeImageUrl,
           afterImageUrl: parsed.data.afterImageUrl,
+          // Stage 7b: an editor's new showcase machine is always a draft; a
+          // full admin keeps the form's switch (default publish, as before).
+          isPublished:
+            session.user.role === 'EDITOR'
+              ? false
+              : (parsed.data.isPublished ?? true),
         },
+        include: { category: { select: { slug: true } } },
       });
       await tx.auditLog.create({
         data: {
@@ -121,9 +146,9 @@ export async function createShowcase(
       return row;
     });
 
-    // Affected public pages: the home page section and the future maintenance
-    // listing that groups these rows by production line.
-    revalidateWebPaths(['/', '/maintenance']);
+    // Affected public pages: the home page section, the maintenance listing
+    // and the parent production line (its card and detail fallback cover).
+    revalidateWebPaths(showcasePaths(created.category?.slug ?? null, created.id));
     return { ok: true, id: created.id };
   } catch (error) {
     console.error('[admin] createShowcase failed:', error);
@@ -161,6 +186,10 @@ export async function updateShowcase(
       if (!existing) {
         return { status: 'not_found' as const };
       }
+      // Stage 7b: an editor may edit only its own still-unpublished draft.
+      if (!canModifyOwnedDraft(session, existing)) {
+        return { status: 'not_found' as const };
+      }
 
       // Stage 4c: each exact stored photo stays saveable; a new or changed
       // photo must be on the configured Cloudinary cloud.
@@ -195,6 +224,12 @@ export async function updateShowcase(
           descriptionEn: emptyToNull(parsed.data.descriptionEn),
           beforeImageUrl: parsed.data.beforeImageUrl,
           afterImageUrl: parsed.data.afterImageUrl,
+          // Editors cannot change publication state; full admin keeps the
+          // switch or the stored value when omitted.
+          isPublished:
+            session.user.role === 'EDITOR'
+              ? false
+              : (parsed.data.isPublished ?? existing.isPublished),
         },
         select: SHOWCASE_AUDIT_SELECT,
       });
@@ -210,7 +245,11 @@ export async function updateShowcase(
           ),
         },
       });
-      return { status: 'ok' as const };
+      return {
+        status: 'ok' as const,
+        row,
+        previousCategorySlug: existing.category?.slug ?? null,
+      };
     });
     if (outcome.status === 'not_found') {
       return { ok: false, error: 'not_found' };
@@ -223,7 +262,12 @@ export async function updateShowcase(
       };
     }
 
-    revalidateWebPaths(['/', '/maintenance']);
+    const { row: updatedRow, previousCategorySlug } = outcome;
+    const nextCategorySlug = updatedRow.category?.slug ?? null;
+    revalidateWebPaths([
+      ...showcasePaths(previousCategorySlug, id),
+      ...showcasePaths(nextCategorySlug, id),
+    ]);
     return { ok: true };
   } catch (error) {
     console.error('[admin] updateShowcase failed:', error);
@@ -237,32 +281,17 @@ export async function deleteShowcase(id: string): Promise<ActionResult> {
     return { ok: false, error: 'unauthorized' };
   }
 
-  // No relations point at MaintenanceShowcase: nothing to block on, straight delete.
+  // No relations point at MaintenanceShowcase: nothing to block on, straight
+  // delete. The helper still enforces ownership/draft and writes the audit.
   try {
-    const deleted = await prisma.$transaction(async (tx) => {
-      const existing = await tx.maintenanceShowcase.findUnique({
-        where: { id },
-        select: SHOWCASE_AUDIT_SELECT,
-      });
-      if (!existing) {
-        return false;
-      }
-      await tx.maintenanceShowcase.delete({ where: { id } });
-      await tx.auditLog.create({
-        data: {
-          ...auditActor(session),
-          action: 'MAINTENANCE_SHOWCASE_DELETE',
-          entity: `MaintenanceShowcase:${id}`,
-          details: buildSnapshot(existing, SHOWCASE_AUDIT_SPEC, 'delete'),
-        },
-      });
-      return true;
-    });
-    if (!deleted) {
-      return { ok: false, error: 'not_found' };
+    const deleted = await prisma.$transaction((tx) =>
+      deleteMaintenanceShowcaseInTransaction(tx, id, session)
+    );
+    if (!deleted.ok) {
+      return { ok: false, error: deleted.error };
     }
 
-    revalidateWebPaths(['/', '/maintenance']);
+    revalidateWebPaths(showcasePaths(deleted.categorySlug, deleted.id));
     return { ok: true };
   } catch (error) {
     console.error('[admin] deleteShowcase failed:', error);

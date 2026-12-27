@@ -7,8 +7,12 @@ import { useRouter } from '@/i18n/navigation';
 import {
   approveCategory,
   approveMachine,
+  approveMaintenanceCategory,
+  approveMaintenanceShowcase,
   rejectCategory,
   rejectMachine,
+  rejectMaintenanceCategory,
+  rejectMaintenanceShowcase,
 } from '@/lib/actions/review';
 import { ConfirmDialog } from './confirm-dialog';
 import { Icon } from './icons';
@@ -17,12 +21,25 @@ import { Icon } from './icons';
 // page itself renders. Success returns to the matching queue tab with a
 // banner; a stale/non-pending row (published, edited or deleted meanwhile)
 // leaves the database untouched and shows the friendly explanation.
+export type ReviewKind =
+  | 'machine'
+  | 'category'
+  | 'maintenance-category'
+  | 'maintenance-showcase';
+
+const TAB_BY_KIND: Record<ReviewKind, string> = {
+  machine: 'machines',
+  category: 'categories',
+  'maintenance-category': 'maintenance-categories',
+  'maintenance-showcase': 'maintenance-showcases',
+};
+
 export function ReviewActions({
   kind,
   id,
   name,
 }: {
-  kind: 'machine' | 'category';
+  kind: ReviewKind;
   id: string;
   /** Current-language name, used in both dialogs. */
   name: string;
@@ -36,12 +53,13 @@ export function ReviewActions({
   const [rejectError, setRejectError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const tab = kind === 'machine' ? 'machines' : 'categories';
+  const tab = TAB_BY_KIND[kind];
 
   function errorText(
     result: {
       error: string;
       machineCount?: number;
+      itemCount?: number;
     },
     fallback: string
   ): string {
@@ -50,6 +68,9 @@ export function ReviewActions({
     }
     if (result.error === 'has_machines') {
       return t('errors.hasMachines', { count: result.machineCount ?? 0 });
+    }
+    if (result.error === 'has_items') {
+      return t('errors.hasItems', { count: result.itemCount ?? 0 });
     }
     if (result.error === 'unauthorized') {
       return common('errors.forbidden');
@@ -64,7 +85,13 @@ export function ReviewActions({
     setApproveError(null);
     setBusy(true);
     const result =
-      kind === 'machine' ? await approveMachine(id) : await approveCategory(id);
+      kind === 'machine'
+        ? await approveMachine(id)
+        : kind === 'category'
+          ? await approveCategory(id)
+          : kind === 'maintenance-category'
+            ? await approveMaintenanceCategory(id)
+            : await approveMaintenanceShowcase(id);
     setBusy(false);
     if (result.ok) {
       router.push(`/review?tab=${tab}&approved=1`);
@@ -78,7 +105,13 @@ export function ReviewActions({
     setRejectError(null);
     setBusy(true);
     const result =
-      kind === 'machine' ? await rejectMachine(id) : await rejectCategory(id);
+      kind === 'machine'
+        ? await rejectMachine(id)
+        : kind === 'category'
+          ? await rejectCategory(id)
+          : kind === 'maintenance-category'
+            ? await rejectMaintenanceCategory(id)
+            : await rejectMaintenanceShowcase(id);
     setBusy(false);
     if (result.ok) {
       router.push(`/review?tab=${tab}&rejected=1`);

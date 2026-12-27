@@ -9,6 +9,7 @@ import { MaintenanceMachineCard } from '@/components/maintenance-machine-card';
 import { PageViewTracker } from '@/components/page-view-tracker';
 import { routing } from '@/i18n/routing';
 import { getMaintenanceLine } from '@/lib/maintenance';
+import { PUBLIC_MAINTENANCE_CATEGORY_WHERE } from '@/lib/public-content';
 import { buildPageMetadata, localizedValue } from '@/lib/seo';
 
 // Interim freshness: revalidate DB-driven content hourly (see agent.md).
@@ -20,6 +21,7 @@ type Props = {
 
 export async function generateStaticParams() {
   const lines = await prisma.maintenanceCategory.findMany({
+    where: PUBLIC_MAINTENANCE_CATEGORY_WHERE,
     select: { slug: true },
   });
   return lines.map((line) => ({ slug: line.slug }));
@@ -30,8 +32,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  const line = await prisma.maintenanceCategory.findUnique({
-    where: { slug },
+  const line = await prisma.maintenanceCategory.findFirst({
+    where: { slug, ...PUBLIC_MAINTENANCE_CATEGORY_WHERE },
   });
   if (!line) {
     return {};

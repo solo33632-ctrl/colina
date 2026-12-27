@@ -28,3 +28,28 @@ export function isPubliclyVisibleMachine(machine: {
 }): boolean {
   return machine.isPublished && machine.category.isPublished;
 }
+
+// Stage 7b: the maintenance mirror of the predicates above. A maintenance
+// line is public when published; a maintenance machine is public only when it
+// and its line are both published (an orphan with no line stays hidden).
+export const PUBLIC_MAINTENANCE_CATEGORY_WHERE = {
+  isPublished: true,
+} satisfies Prisma.MaintenanceCategoryWhereInput;
+
+export const PUBLIC_MAINTENANCE_SHOWCASE_WHERE = {
+  isPublished: true,
+  category: { is: { isPublished: true } },
+} satisfies Prisma.MaintenanceShowcaseWhereInput;
+
+export function isPubliclyVisibleMaintenanceCategory(category: {
+  isPublished: boolean;
+}): boolean {
+  return category.isPublished;
+}
+
+export function isPubliclyVisibleMaintenanceShowcase(showcase: {
+  isPublished: boolean;
+  category: { isPublished: boolean } | null;
+}): boolean {
+  return showcase.isPublished && showcase.category?.isPublished === true;
+}

@@ -5,6 +5,7 @@ import { requireAdmin } from './admin-action';
 import {
   CAPABILITIES,
   assertCanModify,
+  canModifyOwnedDraft,
   capabilitiesFor,
   requirePermission,
   roleCan,
@@ -35,6 +36,8 @@ const EDITOR_CAPABILITIES: Capability[] = [
   'machines:write',
   'categories:write',
   'uploads:machine-media',
+  'maintenance-categories:write',
+  'maintenance-showcase:write',
 ];
 
 describe('capability map', () => {
@@ -46,7 +49,7 @@ describe('capability map', () => {
     expect(new Set(CAPABILITIES).size).toBe(CAPABILITIES.length);
   });
 
-  it('gives the editor exactly the machine, category and machine-media powers', () => {
+  it('gives the editor exactly the catalogue, maintenance and machine-media powers', () => {
     expect([...capabilitiesFor('EDITOR')].sort()).toEqual(
       [...EDITOR_CAPABILITIES].sort()
     );
@@ -76,7 +79,7 @@ describe('requirePermission', () => {
     await expect(requirePermission('machines:write')).resolves.toBeNull();
   });
 
-  it('lets an editor through only for its three capabilities', async () => {
+  it('lets an editor through only for its granted capabilities', async () => {
     vi.mocked(requireAdmin).mockResolvedValue(EDITOR as never);
 
     for (const capability of CAPABILITIES) {
@@ -101,6 +104,48 @@ describe('requirePermission', () => {
 });
 
 describe('ownership helper', () => {
+  it('lets the full admin modify any maintenance row, draft or published', () => {
+    expect(
+      canModifyOwnedDraft(ADMIN as never, {
+        createdById: null,
+        isPublished: true,
+      })
+    ).toBe(true);
+    expect(
+      canModifyOwnedDraft(ADMIN as never, {
+        createdById: 'editor-2',
+        isPublished: false,
+      })
+    ).toBe(true);
+  });
+
+  it('lets an editor modify only its own unpublished maintenance draft', () => {
+    expect(
+      canModifyOwnedDraft(EDITOR as never, {
+        createdById: 'editor-1',
+        isPublished: false,
+      })
+    ).toBe(true);
+    expect(
+      canModifyOwnedDraft(EDITOR as never, {
+        createdById: 'editor-1',
+        isPublished: true,
+      })
+    ).toBe(false);
+    expect(
+      canModifyOwnedDraft(EDITOR as never, {
+        createdById: 'editor-2',
+        isPublished: false,
+      })
+    ).toBe(false);
+    expect(
+      canModifyOwnedDraft(EDITOR as never, {
+        createdById: null,
+        isPublished: false,
+      })
+    ).toBe(false);
+  });
+
   it('always allows the full admin, including null creators', () => {
     expect(assertCanModify(ADMIN as never, { createdById: null })).toBe(true);
     expect(assertCanModify(ADMIN as never, { createdById: 'other' })).toBe(

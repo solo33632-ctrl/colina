@@ -60,9 +60,9 @@ export function sidebarGroups(options: {
 }): SidebarGroup[] {
   const { role, newLeadCount, pendingReviewCount, t } = options;
 
-  // Stage 4a: an editor manages machines and machine categories and nothing
-  // else. Showing only those two entries is a convenience; every page and
-  // action still enforces its capability server-side.
+  // Stage 4a/7b: an editor manages catalogue and maintenance content and
+  // nothing else. Maintenance services stay out of the editor's sidebar (the
+  // pages and actions still enforce their own super-admin capability).
   if (role === 'EDITOR') {
     return [
       {
@@ -71,6 +71,22 @@ export function sidebarGroups(options: {
         items: [
           { href: '/categories', label: t('categories'), icon: 'categories' },
           { href: '/machines', label: t('machines'), icon: 'machines' },
+        ],
+      },
+      {
+        id: 'maintenance',
+        label: t('groupMaintenance'),
+        items: [
+          {
+            href: '/maintenance-categories',
+            label: t('maintenanceCategories'),
+            icon: 'categories',
+          },
+          {
+            href: '/maintenance-showcase',
+            label: t('maintenanceShowcase'),
+            icon: 'compare',
+          },
         ],
       },
     ];

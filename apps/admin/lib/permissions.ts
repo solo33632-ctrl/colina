@@ -8,11 +8,13 @@ import { requireAdmin, type AdminSession } from './admin-action';
 // that forgets to name a capability is caught by the guard test in
 // `lib/permissions.test.ts`; a capability that no role holds is a dead entry.
 //
-// EDITOR deliberately holds only the three machine/category capabilities:
-// everything else is default-deny. SUPER_ADMIN holds every capability, which
-// is what keeps the existing full-admin behavior unchanged.
+// EDITOR holds the catalogue and maintenance content capabilities (plus the
+// machine-media upload capability): everything else is default-deny. Stage 7b
+// adds the maintenance write capabilities while keeping review SUPER_ADMIN
+// only. SUPER_ADMIN holds every capability, which is what keeps the existing
+// full-admin behavior unchanged.
 export const CAPABILITIES = [
-  // Machines and categories (the editor's whole area).
+  // Catalogue and maintenance content (the editor's whole area).
   'machines:write',
   'categories:write',
   'uploads:machine-media',
@@ -52,6 +54,8 @@ const EDITOR_CAPABILITIES: ReadonlySet<Capability> = new Set([
   'machines:write',
   'categories:write',
   'uploads:machine-media',
+  'maintenance-categories:write',
+  'maintenance-showcase:write',
 ]);
 
 const ROLE_CAPABILITIES: Record<AdminRole, ReadonlySet<Capability>> = {
@@ -101,12 +105,13 @@ export type OwnedEntity = {
 };
 
 /**
- * The single ownership rule for machines and machine categories.
+ * The single ownership rule for owned content rows (catalogue and
+ * maintenance entities alike).
  *
  * - SUPER_ADMIN may modify everything, including pre-existing rows whose
  *   creator is null.
  * - EDITOR may modify only rows whose `createdById` is exactly their own id.
- *   Null means "created before Stage 4a, or creator deleted": denied.
+ *   Null means "created before ownership existed, or creator deleted": denied.
  *
  * Callers must load the row from the database first — never trust an id from
  * the client without this check. The return value is a boolean so actions can
@@ -125,3 +130,22 @@ export function assertCanModify(
 
 /** Readable alias for call sites that phrase the question as a predicate. */
 export const canModifyEntity = assertCanModify;
+
+/**
+ * Stage 7b: the stricter maintenance rule. An EDITOR may modify a row only
+ * while it is still their own unpublished draft; a published row (even one
+ * they created) behaves like a missing/foreign row so the caller can return
+ * the same `not_found` result. SUPER_ADMIN keeps full control of every row.
+ *
+ * Catalogue ownership keeps using `canModifyEntity` above: its behavior is
+ * explicitly unchanged by this stage.
+ */
+export function canModifyOwnedDraft(
+  session: AdminSession,
+  entity: OwnedEntity & { isPublished: boolean }
+): boolean {
+  if (session.user.role === 'SUPER_ADMIN') {
+    return true;
+  }
+  return assertCanModify(session, entity) && !entity.isPublished;
+}

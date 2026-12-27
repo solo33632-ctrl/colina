@@ -14,6 +14,7 @@ import {
   getMaintenanceItem,
   getRelatedMaintenanceItems,
 } from '@/lib/maintenance';
+import { PUBLIC_MAINTENANCE_SHOWCASE_WHERE } from '@/lib/public-content';
 import { buildPageMetadata, localizedValue } from '@/lib/seo';
 
 // Interim freshness: revalidate DB-driven content hourly (see agent.md).
@@ -27,7 +28,10 @@ export async function generateStaticParams() {
   // Only machines that belong to a line: an orphan has no public URL at all,
   // so it must not be pre-rendered either.
   const items = await prisma.maintenanceShowcase.findMany({
-    where: { categoryId: { not: null } },
+    where: {
+      ...PUBLIC_MAINTENANCE_SHOWCASE_WHERE,
+      categoryId: { not: null },
+    },
     select: { id: true, category: { select: { slug: true } } },
   });
   return items.flatMap((item) =>

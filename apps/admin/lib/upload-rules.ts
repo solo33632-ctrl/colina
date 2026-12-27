@@ -27,6 +27,8 @@ export type UploadKind = 'image' | 'datasheet';
 export type UploadTarget =
   | { kind: 'machine'; id?: string }
   | { kind: 'category'; id?: string }
+  | { kind: 'maintenance-category'; id?: string }
+  | { kind: 'maintenance-showcase'; id?: string }
   | { kind: 'other' };
 
 export const ACCEPT_BY_KIND: Record<UploadKind, string> = {
